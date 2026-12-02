@@ -1,12 +1,13 @@
 // File: src/app/(admin)/admin/cost-range-actions.ts
-// (NEW file)
+// (REPLACE the whole file)
 
 "use server";
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
-import { deleteCostRange, saveCostRange } from "@/lib/data";
+import { deleteCostRange, getCostRanges, saveCostRange } from "@/lib/data";
+import { formatDate } from "@/lib/format";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Select a date");
 
@@ -55,16 +56,31 @@ export async function saveCostRangeAction(
   try {
     await saveCostRange(parsed.data);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
-    if (/already has a date-range cost/i.test(msg))
+    // Database errors come back as plain objects, not Error instances
+    const msg = String((err as { message?: unknown })?.message ?? "");
+    if (/already has a date-range cost/i.test(msg)) {
+      // Name the range that's in the way, so it's clear which one to edit
+      const d = parsed.data;
+      const clash = (await getCostRanges().catch(() => [])).find(
+        (r) =>
+          r.sourceId === d.sourceId &&
+          r.id !== d.id &&
+          r.startDate <= d.endDate &&
+          r.endDate >= d.startDate,
+      );
+      const when = clash
+        ? ` (${formatDate(clash.startDate)} – ${formatDate(clash.endDate)})`
+        : "";
       return {
         fieldErrors: {
-          startDate:
-            "This source already has a date-range cost in these dates. Edit that one instead.",
+          startDate: `This source already has a date-range cost that covers some of these dates${when}. Edit or shorten that one first, then save this one.`,
         },
       };
+    }
     console.error(err);
-    return { error: "Couldn't save. Please try again." };
+    return {
+      error: msg ? `Couldn't save: ${msg}` : "Couldn't save. Please try again.",
+    };
   }
   refresh();
   return {};
