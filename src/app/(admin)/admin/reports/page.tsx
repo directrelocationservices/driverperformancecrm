@@ -1,5 +1,5 @@
 // File: src/app/(admin)/admin/reports/page.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 import { FileDown } from "lucide-react";
 import { requireRole } from "@/lib/auth/session";
@@ -36,7 +36,7 @@ export default async function ReportsPage({
     );
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title="Reports"
         description="Download damages and reviews as CSV (opens in Excel or Google Sheets)."
@@ -47,7 +47,10 @@ export default async function ReportsPage({
       </p>
 
       {/* Plain GET form: each button downloads its own file with these filters */}
-      <form method="get" className="space-y-5 rounded-2xl border bg-card p-5">
+      <form
+        method="get"
+        className="max-w-3xl space-y-5 rounded-2xl border bg-card p-5"
+      >
         {(["period", "from", "to"] as const).map(
           (k) =>
             sp[k] && <input key={k} type="hidden" name={k} value={sp[k]} />,
