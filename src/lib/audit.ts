@@ -1,7 +1,12 @@
 // File: src/lib/audit.ts
 // (REPLACE the whole file)
 
-import type { AuditAction, EntityType } from "@/types";
+import {
+  WRAPPING_FOUND_AT_LABELS,
+  type AuditAction,
+  type EntityType,
+  type WrappingFoundAt,
+} from "@/types";
 
 export const ENTITY_LABELS: Record<EntityType, string> = {
   job: "Job",
@@ -12,6 +17,8 @@ export const ENTITY_LABELS: Record<EntityType, string> = {
   carrier_claim: "Carrier claim",
   document: "Document",
   offload: "Offload",
+  wrapping: "Wrapping report",
+  wrapping_correction: "Wrapping corrected",
 };
 
 export const ACTION_LABELS: Record<AuditAction, string> = {
@@ -76,6 +83,14 @@ const FIELD_LABELS: Record<string, string> = {
   counts_for_driver: "Counts for driver",
   reason: "Reason",
   review_date: "Review date",
+  items: "Item(s)",
+  issues: "Problems",
+  other_note: "Other problem",
+  found_on: "Date found",
+  found_at: "Where found",
+  damage_id: "Linked damage",
+  carrier_driver_id: "Carrier driver",
+  corrected_on: "Date corrected",
 };
 
 /** Internal columns that aren't useful in the history */
@@ -101,6 +116,7 @@ const HIDDEN = new Set([
   "accuracy",
   "address",
   "added_by_admin",
+  "wrapping_report_id",
 ]);
 
 /** File paths aren't readable; show "3 photos" / "Yes" instead */
@@ -146,6 +162,23 @@ function formsSummary(v: unknown) {
     .join(" · ");
 }
 
+/** Wrapping report fields that need their own wording */
+function wrappingValue(k: string, v: unknown): string | undefined {
+  if (k === "found_at" && typeof v === "string")
+    return WRAPPING_FOUND_AT_LABELS[v as WrappingFoundAt] ?? v;
+  if (k === "issues" && Array.isArray(v))
+    return v.length
+      ? v
+          .map((x) =>
+            String(x)
+              .replace(/_/g, " ")
+              .replace(/^./, (c) => c.toUpperCase()),
+          )
+          .join(", ")
+      : "—";
+  return undefined;
+}
+
 export function formatAuditValue(v: unknown) {
   if (v === null || v === undefined || v === "") return "—";
   if (typeof v === "boolean") return v ? "Yes" : "No";
@@ -172,7 +205,7 @@ export function diffLines(
         : "No"
       : k === "forms"
         ? formsSummary(v)
-        : formatAuditValue(v);
+        : (wrappingValue(k, v) ?? formatAuditValue(v));
   return keys.map((k) => ({
     field: humanize(k),
     from: val(k, before?.[k]),
@@ -196,6 +229,6 @@ export function createdLines(after: Record<string, unknown> | null) {
         ? fileValue(v)
         : k === "forms"
           ? formsSummary(v)
-          : formatAuditValue(v),
+          : (wrappingValue(k, v) ?? formatAuditValue(v)),
     }));
 }

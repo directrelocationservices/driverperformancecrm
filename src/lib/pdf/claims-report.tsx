@@ -13,10 +13,14 @@ import { formatDate, formatDateTimeET } from "@/lib/format";
 import { ACTION_LABELS, diffLines } from "@/lib/audit";
 import {
   OFFLOAD_DESTINATION_LABELS,
+  OTHER_WRAPPING_ISSUE,
+  WRAPPING_FOUND_AT_LABELS,
   type AuditEntry,
   type CompanyInfo,
   type JobDetail,
   type Offload,
+  type WrappingIssue,
+  type WrappingReport,
 } from "@/types";
 
 function offloadDetails(o: Offload) {
@@ -161,7 +165,18 @@ type Props = {
   names: Record<string, string>;
   generatedAt: string;
   company: CompanyInfo;
+  /** Improper wrapping reports on this job (not deleted) */
+  wrapping?: WrappingReport[];
+  wrappingIssues?: WrappingIssue[];
 };
+
+function issueLabel(key: string, issues: WrappingIssue[]) {
+  if (key === OTHER_WRAPPING_ISSUE.key) return OTHER_WRAPPING_ISSUE.label;
+  return (
+    issues.find((i) => i.key === key)?.label ??
+    key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+  );
+}
 
 export function ClaimsReport({
   job,
@@ -171,6 +186,8 @@ export function ClaimsReport({
   names,
   generatedAt,
   company,
+  wrapping = [],
+  wrappingIssues = [],
 }: Props) {
   const entries = job.preDamages.filter((p) => !p.deletedAt);
   const offloads = (job.offloads ?? []).filter((o) => !o.deletedAt);
@@ -506,6 +523,111 @@ export function ClaimsReport({
                         {h.reason ? ` (reason: ${h.reason})` : ""}:{" "}
                         {diffLines(h.before, h.after)
                           .map((d) => `${d.field} "${d.from}" → "${d.to}"`)
+                          .join("; ")}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </View>
+            </View>
+          );
+        })}
+
+        {/* Improper wrapping */}
+        {wrapping.length > 0 && (
+          <View break={entries.length > 0 || offloads.length > 0}>
+            <Text style={s.title}>Improper Wrapping</Text>
+            <Text style={s.subtitle}>
+              Items found not wrapped properly, with photos, and the lead driver
+              of the job they count against.
+            </Text>
+          </View>
+        )}
+        {wrapping.map((w, i) => {
+          const history = historyOf(w.id);
+          const damage = w.damageId
+            ? job.damages.find((d) => d.id === w.damageId)
+            : undefined;
+          return (
+            <View key={w.id} style={s.entry} wrap={false}>
+              <View style={s.entryHead}>
+                <Text style={s.entryHeadText}>
+                  Report {i + 1} of {wrapping.length}: {w.items}
+                </Text>
+                <Text style={s.entryHeadMeta}>Record ID {w.id}</Text>
+              </View>
+              <View style={s.body}>
+                <View style={s.twoCol}>
+                  <View style={s.col}>
+                    <Text style={s.label}>Problems</Text>
+                    <Text style={s.text}>
+                      {w.issues
+                        .map((k) => issueLabel(k, wrappingIssues))
+                        .join(", ")}
+                    </Text>
+                    {w.otherNote ? (
+                      <Text style={s.text}>Other: {w.otherNote}</Text>
+                    ) : null}
+                  </View>
+                  <View style={s.col}>
+                    <Text style={s.label}>Found</Text>
+                    <Text style={s.text}>
+                      {formatDate(w.foundOn)} ·{" "}
+                      {WRAPPING_FOUND_AT_LABELS[w.foundAt]}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={s.label}>Photos ({w.photos.length})</Text>
+                <View style={s.photos}>
+                  {w.photos.map((src, idx) => (
+                    // eslint-disable-next-line jsx-a11y/alt-text
+                    <Image key={idx} src={src} style={s.photo} />
+                  ))}
+                </View>
+
+                <View style={s.ack}>
+                  <View style={s.col}>
+                    <Text style={s.label}>Counts against</Text>
+                    <Text style={s.metaLine}>
+                      {names[w.attributedDriverId] ?? "Driver"}
+                    </Text>
+                    {damage && (
+                      <Text style={s.metaLine}>
+                        Linked damage: {damage.item}
+                        {damage.damageDate
+                          ? ` (${formatDate(damage.damageDate)})`
+                          : ""}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={s.col}>
+                    <Text style={s.label}>Record details</Text>
+                    <Text style={s.metaLine}>
+                      Reported by: {names[w.reportedBy ?? ""] ?? "Unknown"}
+                    </Text>
+                    <Text style={s.metaLine}>
+                      Received by server: {formatDateTimeET(w.createdAt)}
+                    </Text>
+                  </View>
+                </View>
+
+                {history.length > 0 && (
+                  <View style={s.history}>
+                    <Text style={s.label}>
+                      Record history (original values preserved)
+                    </Text>
+                    {history.map((h) => (
+                      <Text key={h.id} style={s.historyLine}>
+                        {formatDateTimeET(h.changedAt)} —{" "}
+                        {ACTION_LABELS[h.action]} by{" "}
+                        {names[h.changedBy] ?? "admin"}
+                        {h.reason ? ` (reason: ${h.reason})` : ""}:{" "}
+                        {diffLines(h.before, h.after)
+                          .map(
+                            (d) =>
+                              `${d.field} "${names[d.from] ?? d.from}" → "${names[d.to] ?? d.to}"`,
+                          )
                           .join("; ")}
                       </Text>
                     ))}

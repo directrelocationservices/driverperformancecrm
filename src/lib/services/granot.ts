@@ -187,7 +187,7 @@ export async function handleGranotEvent(
 ): Promise<{ id: string | null; status: string; message: string }> {
   const sb = createAdminClient();
   const ev = parseGranot(input);
-  const raw = ev.fields as unknown as Json;
+  const raw = ev.fields as unknown as NonNullable<Json>;
 
   const { data: saved, error: saveErr } = await sb
     .from("granot_events")

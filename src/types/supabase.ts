@@ -52,6 +52,7 @@ export type Database = {
           job_id: string | null;
           reason: string | null;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           after?: Json | null;
@@ -97,6 +98,7 @@ export type Database = {
           internal: boolean;
           note: string;
         };
+        ComputedFields: never;
         Insert: {
           claim_id: string;
           created_at?: string;
@@ -136,6 +138,7 @@ export type Database = {
       };
       carrier_claims: {
         Row: {
+          carrier_driver_id: string | null;
           carrier_id: string;
           charged_back_amount: number;
           claim_amount: number;
@@ -151,7 +154,9 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
+          carrier_driver_id?: string | null;
           carrier_id: string;
           charged_back_amount?: number;
           claim_amount?: number;
@@ -168,6 +173,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          carrier_driver_id?: string | null;
           carrier_id?: string;
           charged_back_amount?: number;
           claim_amount?: number;
@@ -184,6 +190,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "carrier_claims_carrier_driver_id_fkey";
+            columns: ["carrier_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "carrier_drivers";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "carrier_claims_carrier_id_fkey";
             columns: ["carrier_id"];
@@ -207,6 +220,61 @@ export type Database = {
           },
         ];
       };
+      carrier_drivers: {
+        Row: {
+          active: boolean;
+          carrier_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          phone: string | null;
+          unit_number: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          carrier_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          phone?: string | null;
+          unit_number?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          carrier_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          phone?: string | null;
+          unit_number?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "carrier_drivers_carrier_id_fkey";
+            columns: ["carrier_id"];
+            isOneToOne: false;
+            referencedRelation: "carriers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "carrier_drivers_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       carriers: {
         Row: {
           active: boolean;
@@ -226,6 +294,7 @@ export type Database = {
           updated_at: string;
           usdot: string | null;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           company_name: string;
@@ -276,6 +345,7 @@ export type Database = {
         Row: {
           attributed_driver_id: string | null;
           attributed_to: string | null;
+          carrier_driver_id: string | null;
           carrier_id: string | null;
           claim_filed: boolean;
           created_at: string;
@@ -292,9 +362,11 @@ export type Database = {
           reported_on: string | null;
           source: string;
         };
+        ComputedFields: never;
         Insert: {
           attributed_driver_id?: string | null;
           attributed_to?: string | null;
+          carrier_driver_id?: string | null;
           carrier_id?: string | null;
           claim_filed: boolean;
           created_at?: string;
@@ -314,6 +386,7 @@ export type Database = {
         Update: {
           attributed_driver_id?: string | null;
           attributed_to?: string | null;
+          carrier_driver_id?: string | null;
           carrier_id?: string | null;
           claim_filed?: boolean;
           created_at?: string;
@@ -336,6 +409,13 @@ export type Database = {
             columns: ["attributed_driver_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "damage_incidents_carrier_driver_id_fkey";
+            columns: ["carrier_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "carrier_drivers";
             referencedColumns: ["id"];
           },
           {
@@ -378,6 +458,7 @@ export type Database = {
           note: string;
           photo_paths: string[];
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -426,6 +507,7 @@ export type Database = {
           sent_at: string;
           stage: string;
         };
+        ComputedFields: never;
         Insert: {
           document_id: string;
           sent_at?: string;
@@ -461,6 +543,7 @@ export type Database = {
           truck_id: string | null;
           uploaded_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           deleted_at?: string | null;
@@ -527,17 +610,18 @@ export type Database = {
           job_number: string | null;
           lead_id: string | null;
           message: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           received_at: string;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           event_type: string;
           id?: string;
           job_number?: string | null;
           lead_id?: string | null;
           message?: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           received_at?: string;
           status?: string;
         };
@@ -547,7 +631,7 @@ export type Database = {
           job_number?: string | null;
           lead_id?: string | null;
           message?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           received_at?: string;
           status?: string;
         };
@@ -572,6 +656,7 @@ export type Database = {
           path: string;
           uploaded_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           deleted_at?: string | null;
@@ -611,6 +696,7 @@ export type Database = {
       };
       jobs: {
         Row: {
+          carrier_driver_id: string | null;
           carrier_id: string | null;
           created_at: string;
           crew_ids: string[];
@@ -630,7 +716,9 @@ export type Database = {
           origin_city: string;
           origin_state: string;
         };
+        ComputedFields: never;
         Insert: {
+          carrier_driver_id?: string | null;
           carrier_id?: string | null;
           created_at?: string;
           crew_ids?: string[];
@@ -651,6 +739,7 @@ export type Database = {
           origin_state: string;
         };
         Update: {
+          carrier_driver_id?: string | null;
           carrier_id?: string | null;
           created_at?: string;
           crew_ids?: string[];
@@ -671,6 +760,13 @@ export type Database = {
           origin_state?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "jobs_carrier_driver_id_fkey";
+            columns: ["carrier_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "carrier_drivers";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "jobs_carrier_id_fkey";
             columns: ["carrier_id"];
@@ -705,6 +801,7 @@ export type Database = {
           range_id: string;
           source_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           after?: Json | null;
@@ -758,6 +855,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           cost_per_lead?: number;
@@ -820,6 +918,7 @@ export type Database = {
           updated_at: string;
           week: string;
         };
+        ComputedFields: never;
         Insert: {
           cost: number;
           id?: string;
@@ -851,6 +950,7 @@ export type Database = {
           id: string;
           name: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -888,6 +988,7 @@ export type Database = {
           status: Database["public"]["Enums"]["lead_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           book_rep_id?: string | null;
           booked_date?: string | null;
@@ -901,7 +1002,7 @@ export type Database = {
           id?: string;
           import_batch?: string | null;
           is_sample?: boolean;
-          is_test?: boolean | null;
+          is_test?: never;
           job_value?: number | null;
           lead_cost?: number;
           raw?: Json | null;
@@ -923,7 +1024,7 @@ export type Database = {
           id?: string;
           import_batch?: string | null;
           is_sample?: boolean;
-          is_test?: boolean | null;
+          is_test?: never;
           job_value?: number | null;
           lead_cost?: number;
           raw?: Json | null;
@@ -974,6 +1075,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           driver_id: string;
@@ -1048,6 +1150,7 @@ export type Database = {
           required: boolean;
           sort: number;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -1075,7 +1178,7 @@ export type Database = {
           created_by: string | null;
           deleted_at: string | null;
           destination: string;
-          forms: Json;
+          forms: NonNullable<Json>;
           id: string;
           job_id: string;
           lat: number | null;
@@ -1089,6 +1192,7 @@ export type Database = {
           storage_unit: string | null;
           synced_offline: boolean;
         };
+        ComputedFields: never;
         Insert: {
           accuracy?: number | null;
           address?: string | null;
@@ -1097,7 +1201,7 @@ export type Database = {
           created_by?: string | null;
           deleted_at?: string | null;
           destination: string;
-          forms?: Json;
+          forms?: NonNullable<Json>;
           id?: string;
           job_id: string;
           lat?: number | null;
@@ -1119,7 +1223,7 @@ export type Database = {
           created_by?: string | null;
           deleted_at?: string | null;
           destination?: string;
-          forms?: Json;
+          forms?: NonNullable<Json>;
           id?: string;
           job_id?: string;
           lat?: number | null;
@@ -1179,6 +1283,7 @@ export type Database = {
           signature_path: string | null;
           synced_offline: boolean;
         };
+        ComputedFields: never;
         Insert: {
           captured_at_device?: string | null;
           created_by?: string | null;
@@ -1245,10 +1350,10 @@ export type Database = {
           clear_note: string | null;
           cleared_at: string | null;
           cleared_by: string | null;
-          condition_photos: Json;
+          condition_photos: NonNullable<Json>;
           driver_id: string;
           id: string;
-          items: Json;
+          items: NonNullable<Json>;
           lat: number | null;
           lng: number | null;
           notes: string | null;
@@ -1262,16 +1367,17 @@ export type Database = {
           wash_receipt_path: string | null;
           washed: boolean;
         };
+        ComputedFields: never;
         Insert: {
           blocked?: boolean;
           captured_at_device: string;
           clear_note?: string | null;
           cleared_at?: string | null;
           cleared_by?: string | null;
-          condition_photos?: Json;
+          condition_photos?: NonNullable<Json>;
           driver_id: string;
           id?: string;
-          items: Json;
+          items: NonNullable<Json>;
           lat?: number | null;
           lng?: number | null;
           notes?: string | null;
@@ -1291,10 +1397,10 @@ export type Database = {
           clear_note?: string | null;
           cleared_at?: string | null;
           cleared_by?: string | null;
-          condition_photos?: Json;
+          condition_photos?: NonNullable<Json>;
           driver_id?: string;
           id?: string;
-          items?: Json;
+          items?: NonNullable<Json>;
           lat?: number | null;
           lng?: number | null;
           notes?: string | null;
@@ -1347,6 +1453,7 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           avatar_url?: string | null;
@@ -1388,6 +1495,7 @@ export type Database = {
       reviews: {
         Row: {
           added_by_admin: boolean;
+          carrier_driver_id: string | null;
           counts_for_driver: boolean;
           created_at: string;
           created_by: string | null;
@@ -1404,8 +1512,10 @@ export type Database = {
           stars: number;
           verified: boolean;
         };
+        ComputedFields: never;
         Insert: {
           added_by_admin?: boolean;
+          carrier_driver_id?: string | null;
           counts_for_driver?: boolean;
           created_at?: string;
           created_by?: string | null;
@@ -1424,6 +1534,7 @@ export type Database = {
         };
         Update: {
           added_by_admin?: boolean;
+          carrier_driver_id?: string | null;
           counts_for_driver?: boolean;
           created_at?: string;
           created_by?: string | null;
@@ -1441,6 +1552,13 @@ export type Database = {
           verified?: boolean;
         };
         Relationships: [
+          {
+            foreignKeyName: "reviews_carrier_driver_id_fkey";
+            columns: ["carrier_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "carrier_drivers";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "reviews_created_by_fkey";
             columns: ["created_by"];
@@ -1480,6 +1598,7 @@ export type Database = {
           truck_id: string;
           violation_notes: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           date: string;
@@ -1536,34 +1655,38 @@ export type Database = {
       };
       settings: {
         Row: {
-          company: Json;
+          company: NonNullable<Json>;
           damage_alert_emails: string[];
           id: number;
           offload_alert_emails: string[];
-          pre_trip_items: Json;
-          sales: Json;
-          scoring: Json;
+          pre_trip_items: NonNullable<Json>;
+          sales: NonNullable<Json>;
+          scoring: NonNullable<Json>;
           updated_at: string;
+          wrapping_issues: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
-          company: Json;
+          company: NonNullable<Json>;
           damage_alert_emails?: string[];
           id?: number;
           offload_alert_emails?: string[];
-          pre_trip_items?: Json;
-          sales?: Json;
-          scoring?: Json;
+          pre_trip_items?: NonNullable<Json>;
+          sales?: NonNullable<Json>;
+          scoring?: NonNullable<Json>;
           updated_at?: string;
+          wrapping_issues?: NonNullable<Json>;
         };
         Update: {
-          company?: Json;
+          company?: NonNullable<Json>;
           damage_alert_emails?: string[];
           id?: number;
           offload_alert_emails?: string[];
-          pre_trip_items?: Json;
-          sales?: Json;
-          scoring?: Json;
+          pre_trip_items?: NonNullable<Json>;
+          sales?: NonNullable<Json>;
+          scoring?: NonNullable<Json>;
           updated_at?: string;
+          wrapping_issues?: NonNullable<Json>;
         };
         Relationships: [];
       };
@@ -1571,19 +1694,20 @@ export type Database = {
         Row: {
           client_id: string;
           created_at: string;
-          result: Json;
+          result: NonNullable<Json>;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           client_id: string;
           created_at?: string;
-          result: Json;
+          result: NonNullable<Json>;
           user_id: string;
         };
         Update: {
           client_id?: string;
           created_at?: string;
-          result?: Json;
+          result?: NonNullable<Json>;
           user_id?: string;
         };
         Relationships: [
@@ -1601,18 +1725,19 @@ export type Database = {
           captured_at_device: string;
           driver_id: string;
           id: string;
-          items: Json;
+          items: NonNullable<Json>;
           lat: number | null;
           lng: number | null;
           notes: string | null;
           received_at_server: string;
           truck_id: string;
         };
+        ComputedFields: never;
         Insert: {
           captured_at_device: string;
           driver_id: string;
           id?: string;
-          items: Json;
+          items: NonNullable<Json>;
           lat?: number | null;
           lng?: number | null;
           notes?: string | null;
@@ -1623,7 +1748,7 @@ export type Database = {
           captured_at_device?: string;
           driver_id?: string;
           id?: string;
-          items?: Json;
+          items?: NonNullable<Json>;
           lat?: number | null;
           lng?: number | null;
           notes?: string | null;
@@ -1662,6 +1787,7 @@ export type Database = {
           synced_offline: boolean;
           truck_id: string;
         };
+        ComputedFields: never;
         Insert: {
           captured_at_device: string;
           driver_id: string;
@@ -1729,6 +1855,7 @@ export type Database = {
           unit_number: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           assigned_driver_id?: string | null;
@@ -1778,6 +1905,7 @@ export type Database = {
           type: Database["public"]["Enums"]["upsell_type"];
           verified: boolean;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           created_at?: string;
@@ -1826,6 +1954,7 @@ export type Database = {
           since: string;
           truck_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           driver_id?: string | null;
@@ -1870,6 +1999,166 @@ export type Database = {
           },
         ];
       };
+      wrapping_corrections: {
+        Row: {
+          carrier_driver_id: string;
+          carrier_id: string;
+          corrected_on: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          description: string;
+          id: string;
+          items: string;
+          job_id: string;
+          photo_paths: string[];
+          wrapping_report_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          carrier_driver_id: string;
+          carrier_id: string;
+          corrected_on: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          description: string;
+          id?: string;
+          items: string;
+          job_id: string;
+          photo_paths: string[];
+          wrapping_report_id: string;
+        };
+        Update: {
+          carrier_driver_id?: string;
+          carrier_id?: string;
+          corrected_on?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          description?: string;
+          id?: string;
+          items?: string;
+          job_id?: string;
+          photo_paths?: string[];
+          wrapping_report_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wrapping_corrections_carrier_driver_id_fkey";
+            columns: ["carrier_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "carrier_drivers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_corrections_carrier_id_fkey";
+            columns: ["carrier_id"];
+            isOneToOne: false;
+            referencedRelation: "carriers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_corrections_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_corrections_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_corrections_wrapping_report_id_fkey";
+            columns: ["wrapping_report_id"];
+            isOneToOne: false;
+            referencedRelation: "wrapping_reports";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wrapping_reports: {
+        Row: {
+          attributed_driver_id: string;
+          created_at: string;
+          damage_id: string | null;
+          deleted_at: string | null;
+          found_at: string;
+          found_on: string;
+          id: string;
+          issues: string[];
+          items: string;
+          job_id: string;
+          other_note: string | null;
+          photo_paths: string[];
+          reported_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attributed_driver_id: string;
+          created_at?: string;
+          damage_id?: string | null;
+          deleted_at?: string | null;
+          found_at: string;
+          found_on: string;
+          id?: string;
+          issues: string[];
+          items: string;
+          job_id: string;
+          other_note?: string | null;
+          photo_paths: string[];
+          reported_by?: string | null;
+        };
+        Update: {
+          attributed_driver_id?: string;
+          created_at?: string;
+          damage_id?: string | null;
+          deleted_at?: string | null;
+          found_at?: string;
+          found_on?: string;
+          id?: string;
+          issues?: string[];
+          items?: string;
+          job_id?: string;
+          other_note?: string | null;
+          photo_paths?: string[];
+          reported_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wrapping_reports_attributed_driver_id_fkey";
+            columns: ["attributed_driver_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_reports_damage_id_fkey";
+            columns: ["damage_id"];
+            isOneToOne: false;
+            referencedRelation: "damage_incidents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_reports_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wrapping_reports_reported_by_fkey";
+            columns: ["reported_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1891,7 +2180,10 @@ export type Database = {
         Args: { p_id: string; p_note: string };
         Returns: string;
       };
-      admin_clear_sample_leads: { Args: never; Returns: number };
+      admin_clear_sample_leads: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       admin_correct_damage: {
         Args: {
           p_attributed_driver_id?: string;
@@ -1937,6 +2229,19 @@ export type Database = {
         };
         Returns: string;
       };
+      admin_create_wrapping_correction: {
+        Args: {
+          p_carrier_driver_id: string;
+          p_corrected_on: string;
+          p_description: string;
+          p_issues: string[];
+          p_items: string;
+          p_job_id: string;
+          p_other_note: string;
+          p_photo_paths: string[];
+        };
+        Returns: string;
+      };
       admin_delete_cost_range: { Args: { p_id: string }; Returns: undefined };
       admin_override_lead_cost: {
         Args: { p_cost: number; p_lead: string };
@@ -1954,7 +2259,14 @@ export type Database = {
         };
         Returns: string;
       };
-      admin_seed_sample_leads: { Args: never; Returns: number };
+      admin_seed_sample_leads: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      admin_set_carrier_driver: {
+        Args: { p_carrier_driver_id: string; p_id: string; p_kind: string };
+        Returns: string;
+      };
       admin_set_deleted: {
         Args: {
           p_deleted: boolean;
@@ -1972,32 +2284,82 @@ export type Database = {
         Args: { p_cost: number; p_source: string; p_week: string };
         Returns: number;
       };
+      admin_set_wrapping_correction_deleted: {
+        Args: { p_deleted: boolean; p_id: string; p_reason: string };
+        Returns: string;
+      };
+      admin_set_wrapping_deleted: {
+        Args: { p_deleted: boolean; p_id: string; p_reason: string };
+        Returns: string;
+      };
+      admin_update_wrapping: {
+        Args: {
+          p_attributed_driver_id: string;
+          p_damage_id: string;
+          p_id: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
       app_role: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Database["public"]["Enums"]["user_role"];
       };
       carrier_choices: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active: boolean;
           company_name: string;
           id: string;
         }[];
       };
-      flag_overdue_washes: { Args: never; Returns: number };
-      get_pre_trip_items: { Args: never; Returns: Json };
-      get_scoring: { Args: never; Returns: Json };
-      is_admin: { Args: never; Returns: boolean };
+      carrier_driver_stats: {
+        Args: { p_carrier_id: string; p_from: string; p_to: string };
+        Returns: {
+          carrier_driver_id: string;
+          damage_cost: number;
+          damages: number;
+          jobs: number;
+          negative_reviews: number;
+          on_time_known: number;
+          on_time_yes: number;
+          positive_reviews: number;
+          wrapping_corrections: number;
+        }[];
+      };
+      find_jobs_by_number: {
+        Args: { p_number: string };
+        Returns: {
+          date: string;
+          destination: string;
+          id: string;
+          job_number: string;
+          lead_driver_id: string;
+          lead_driver_name: string;
+          origin: string;
+        }[];
+      };
+      flag_overdue_washes: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      get_pre_trip_items: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_scoring: { Args: Record<PropertyKey, never>; Returns: Json };
+      get_wrapping_issues: { Args: Record<PropertyKey, never>; Returns: Json };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       lead_cost_for: {
         Args: { p_date: string; p_source: string };
         Returns: number;
       };
-      my_carrier_id: { Args: never; Returns: string };
+      my_carrier_id: { Args: Record<PropertyKey, never>; Returns: string };
       new_deleted_is_null: { Args: { p: Json }; Returns: boolean };
       owns_job: { Args: { p_job: string }; Returns: boolean };
       recalc_lead_costs: { Args: { p_source: string }; Returns: number };
       refresh_cost_range: { Args: { p_id: string }; Returns: undefined };
-      seed_sample_leads_internal: { Args: never; Returns: number };
+      seed_sample_leads_internal: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       truck_responsible_driver: { Args: { p_truck: string }; Returns: string };
     };
     Enums: {

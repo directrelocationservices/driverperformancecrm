@@ -148,6 +148,28 @@ export const scoringSchema = z.object({
     .max(365, "Up to 365 days"),
   overdueWash: z.number().int().min(-100).max(0, "Use 0 or a negative number"),
   preTripNo: z.number().int().min(-100).max(0, "Use 0 or a negative number"),
+  wrapping: z.number().int().min(-100).max(0, "Use 0 or a negative number"),
+  carrierDamage: z
+    .number()
+    .int()
+    .min(-100)
+    .max(0, "Use 0 or a negative number"),
+  carrierNegativeReview: z
+    .number()
+    .int()
+    .min(-100)
+    .max(0, "Use 0 or a negative number"),
+  carrierPositiveReview: z
+    .number()
+    .int()
+    .min(0, "Use 0 or a positive number")
+    .max(100),
+  carrierLate: z.number().int().min(-100).max(0, "Use 0 or a negative number"),
+  wrappingCorrected: z
+    .number()
+    .int()
+    .min(0, "Use 0 or a positive number")
+    .max(100),
 });
 
 /* ---------- Server-side pre-trip (photos and signature already uploaded) ---------- */

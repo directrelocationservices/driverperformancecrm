@@ -34,10 +34,11 @@ export function isEvidencePathFor(
  */
 export const FLEET_BUCKET = "fleet";
 
-export type FleetKind = "pre_trip" | "roadside" | "wash" | "docs" | "monthly";
+export type FleetKind =
+  "pre_trip" | "roadside" | "wash" | "docs" | "monthly" | "wrapping";
 
 const FLEET_RE = new RegExp(
-  `^(pre_trip|roadside|wash|docs|monthly)/(${UUID})/[A-Za-z0-9._-]{1,120}\\.(jpg|png|pdf)$`,
+  `^(pre_trip|roadside|wash|docs|monthly|wrapping)/(${UUID})/[A-Za-z0-9._-]{1,120}\\.(jpg|png|pdf)$`,
 );
 
 export function fleetPath(kind: FleetKind, userId: string, file: string) {

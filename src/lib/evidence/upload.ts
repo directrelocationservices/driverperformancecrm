@@ -340,7 +340,7 @@ export async function uploadFleetDocument(file: File): Promise<UploadedReport> {
 
 /** Uploads a photo taken in the app (data URL) to <kind>/<user_id>/<name> */
 export async function uploadFleetPhoto(
-  kind: "docs" | "monthly",
+  kind: "docs" | "monthly" | "wrapping",
   name: string,
   dataUrl: string,
 ): Promise<string> {

@@ -61,6 +61,7 @@ const toJob = (r: JobRow): Job => ({
   onTimeDelivery: r.on_time_delivery,
   createdAt: r.created_at,
   carrierId: r.carrier_id,
+  carrierDriverId: r.carrier_driver_id,
   customerName: r.customer_name,
   deliveryDate: r.delivery_date,
   enteredBy: r.entered_by,
@@ -88,7 +89,7 @@ const url = (m: Map<string, string>, p: string | null | undefined) =>
    Jobs
    ========================================================= */
 const JOB_COLS =
-  "id, job_number, date, origin_city, origin_state, dest_city, dest_state, driver_id, crew_ids, delivered_by, on_time_pickup, on_time_delivery, created_at, carrier_id, customer_name, delivery_date, entered_by";
+  "id, job_number, date, origin_city, origin_state, dest_city, dest_state, driver_id, crew_ids, delivered_by, on_time_pickup, on_time_delivery, created_at, carrier_id, carrier_driver_id, customer_name, delivery_date, entered_by";
 
 export async function getJobsByDriver(
   driverId: string,
@@ -224,6 +225,7 @@ export async function getJobDetail(
     attributedTo: d.attributed_to as DamageAttribution | null,
     attributedDriverId: d.attributed_driver_id,
     carrierId: d.carrier_id,
+    carrierDriverId: d.carrier_driver_id,
     notes: noteRows
       .filter((n) => n.damage_id === d.id)
       .map((n): DamageNote => ({
@@ -252,6 +254,7 @@ export async function getJobDetail(
     reviewDate: r.review_date,
     addedByAdmin: r.added_by_admin,
     createdBy: r.created_by,
+    carrierDriverId: r.carrier_driver_id,
   }));
 
   const upsells: Upsell[] = upRows.map((u) => ({
@@ -653,6 +656,7 @@ export async function createDamage(input: {
   attributedTo?: DamageAttribution;
   attributedDriverId?: string | null;
   carrierId?: string | null;
+  carrierDriverId?: string | null;
 }): Promise<{ id: string; jobId: string }> {
   const sb = await createClient();
   const { data, error } = await sb
@@ -675,6 +679,10 @@ export async function createDamage(input: {
           : null,
       carrier_id:
         input.attributedTo === "carrier" ? (input.carrierId ?? null) : null,
+      carrier_driver_id:
+        input.attributedTo === "carrier"
+          ? (input.carrierDriverId ?? null)
+          : null,
     })
     .select("id, job_id")
     .single();

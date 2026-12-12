@@ -1,5 +1,5 @@
 // File: src/lib/data/offloads.ts
-// (NEW file)
+// (REPLACE the whole file)
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -254,7 +254,7 @@ export async function createOffload(input: {
         input.destination === "carrier" ? input.carrierId || null : null,
       note: input.note || null,
       photo_paths: input.photoPaths,
-      forms: input.forms as unknown as Json,
+      forms: input.forms as unknown as NonNullable<Json>,
       lat: input.lat,
       lng: input.lng,
       accuracy: input.accuracy,

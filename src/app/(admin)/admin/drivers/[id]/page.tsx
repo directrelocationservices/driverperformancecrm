@@ -11,6 +11,7 @@ import {
   DollarSign,
   IdCard,
   Mail,
+  PackageX,
   Phone,
   Plus,
   Receipt,
@@ -35,6 +36,8 @@ import {
   pointsFor,
   getDriverDocStatus,
   getUsers,
+  getWrappingIssues,
+  getWrappingReports,
 } from "@/lib/data";
 import { resolveFilters, type FilterParams } from "@/lib/periods";
 import { formatCurrency, formatPercent } from "@/lib/format";
@@ -48,6 +51,7 @@ import { ScoreCard } from "@/components/fleet/score-card";
 import { RoadsideList } from "@/components/fleet/roadside-list";
 import { DocList } from "@/components/fleet/doc-list";
 import { DocUpload } from "@/components/fleet/doc-upload";
+import { WrappingCard } from "@/components/wrapping/wrapping-card";
 import { DRIVER_DOC_TYPES } from "@/types";
 
 const rate = (v: number | null) => (v === null ? "—" : formatPercent(v));
@@ -77,6 +81,8 @@ export default async function AdminDriverProfile({
     missed,
     docStatus,
     users,
+    wrapping,
+    wrappingIssues,
   ] = await Promise.all([
     getDriverMetrics(id, { range, verifiedOnly }),
     getDriverMonthlyTrend(id, 6),
@@ -88,6 +94,8 @@ export default async function AdminDriverProfile({
     countOfficeEnteredJobs(id, range),
     getDriverDocStatus(id),
     getUsers(),
+    getWrappingReports({ driverId: id, range }),
+    getWrappingIssues(),
   ]);
   const names = Object.fromEntries(users.map((u) => [u.id, u.name]));
 
@@ -277,6 +285,35 @@ export default async function AdminDriverProfile({
             units={units}
             pointsFor={(r) => pointsFor(r.result, scoring)}
           />
+        </section>
+
+        {/* Improper wrapping counted against this driver */}
+        <section id="wrapping" className="scroll-mt-24">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold sm:text-xl">
+              <PackageX className="h-5 w-5 text-primary" /> Improper wrapping
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {wrapping.length} reports · {scoring.wrapping ?? -3} each
+            </p>
+          </div>
+          {wrapping.length === 0 ? (
+            <p className="rounded-2xl border border-dashed bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+              No wrapping reports in this period.
+            </p>
+          ) : (
+            <div className="grid gap-3">
+              {wrapping.map((w) => (
+                <WrappingCard
+                  key={w.id}
+                  report={w}
+                  issues={wrappingIssues}
+                  names={names}
+                  jobHref={`/admin/jobs/${w.jobId}#wrapping`}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>

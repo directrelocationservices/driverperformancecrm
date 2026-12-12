@@ -1,5 +1,5 @@
 // File: src/lib/data/readiness.ts
-// (NEW file)
+// (REPLACE the whole file)
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,7 +76,7 @@ export async function saveChecklist(items: ChecklistItem[]) {
   const sb = await createClient();
   const { error } = await sb
     .from("settings")
-    .update({ pre_trip_items: items as unknown as Json })
+    .update({ pre_trip_items: items as unknown as NonNullable<Json> })
     .eq("id", 1);
   if (error) throw error;
 }
@@ -524,7 +524,7 @@ export async function createMonthlyCheck(input: {
       items: input.items.map((i) => ({
         ...i,
         notes: i.notes ?? null,
-      })) as unknown as Json,
+      })) as unknown as NonNullable<Json>,
       notes: input.notes || null,
       captured_at_device: input.capturedAtDevice,
       lat: input.lat,

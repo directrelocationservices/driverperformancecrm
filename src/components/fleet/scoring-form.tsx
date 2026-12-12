@@ -46,7 +46,42 @@ const FIELDS: { key: keyof ScoringSettings; label: string; hint: string }[] = [
     label: 'Pre-trip "No"',
     hint: 'Points removed for each "No" on an item marked "counts on score" (0 or less)',
   },
+  {
+    key: "wrapping",
+    label: "Improper wrapping",
+    hint: "Points removed for each improper wrapping report (0 or less)",
+  },
 ];
+
+/** Partner carriers' drivers: same starting score, their own points */
+const CARRIER_FIELDS: typeof FIELDS = [
+  {
+    key: "carrierDamage",
+    label: "Carrier driver: damage or claim",
+    hint: "Points removed for each one (0 or less)",
+  },
+  {
+    key: "carrierNegativeReview",
+    label: "Carrier driver: 1–2 star review",
+    hint: "Points removed for each one (0 or less)",
+  },
+  {
+    key: "carrierPositiveReview",
+    label: "Carrier driver: 4–5 star review",
+    hint: "Points added for each one (0 or more)",
+  },
+  {
+    key: "carrierLate",
+    label: "Carrier driver: late delivery",
+    hint: "Points removed for each one (0 or less)",
+  },
+  {
+    key: "wrappingCorrected",
+    label: "Carrier driver: wrapping corrected",
+    hint: "Points added each time they fix our crew's wrapping (0 or more)",
+  },
+];
+const ALL_FIELDS = [...FIELDS, ...CARRIER_FIELDS];
 
 export function ScoringForm({ scoring }: { scoring: ScoringSettings }) {
   const router = useRouter();
@@ -54,7 +89,7 @@ export function ScoringForm({ scoring }: { scoring: ScoringSettings }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [v, setV] = useState(
     Object.fromEntries(
-      FIELDS.map((f) => [f.key, String(scoring[f.key] ?? "")]),
+      ALL_FIELDS.map((f) => [f.key, String(scoring[f.key] ?? "")]),
     ) as Record<keyof ScoringSettings, string>,
   );
 
@@ -63,7 +98,7 @@ export function ScoringForm({ scoring }: { scoring: ScoringSettings }) {
     startTransition(async () => {
       const res = await updateScoringAction(
         Object.fromEntries(
-          FIELDS.map((f) => [f.key, Number(v[f.key])]),
+          ALL_FIELDS.map((f) => [f.key, Number(v[f.key])]),
         ) as unknown as ScoringSettings,
       );
       if (res?.fieldErrors) setErrors(res.fieldErrors);
@@ -80,10 +115,40 @@ export function ScoringForm({ scoring }: { scoring: ScoringSettings }) {
     <form onSubmit={save} noValidate className="mt-8">
       <SectionRow
         title="Driver scoring"
-        description='Points for DOT roadside inspections, overdue truck washes and pre-trip "No" answers. Changes apply to every driver&apos;s score right away.'
+        description={
+          'Points for DOT roadside inspections, overdue truck washes, pre-trip "No" answers and improper wrapping reports. Partner carriers\' drivers start from the same score and use the carrier driver points below. Changes apply right away.'
+        }
       >
         <div className="grid gap-5 sm:grid-cols-2">
           {FIELDS.map((f) => (
+            <Field
+              key={f.key}
+              label={f.label}
+              htmlFor={`sc-${f.key}`}
+              hint={f.hint}
+              error={errors[f.key]}
+            >
+              <Input
+                id={`sc-${f.key}`}
+                inputMode="numeric"
+                value={v[f.key]}
+                onChange={(e) =>
+                  setV((s) => ({
+                    ...s,
+                    [f.key]: e.target.value.replace(/[^0-9-]/g, ""),
+                  }))
+                }
+                aria-invalid={!!errors[f.key]}
+                className="h-12 bg-white text-base tabular-nums"
+              />
+            </Field>
+          ))}
+        </div>
+        <p className="mb-3 mt-8 text-sm font-semibold text-muted-foreground">
+          Partner carriers&apos; drivers
+        </p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {CARRIER_FIELDS.map((f) => (
             <Field
               key={f.key}
               label={f.label}

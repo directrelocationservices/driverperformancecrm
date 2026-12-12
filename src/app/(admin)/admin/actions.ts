@@ -52,10 +52,11 @@ async function attempt<T>(
     return { value: await fn() };
   } catch (err) {
     console.error(err);
-    const msg = err instanceof Error ? err.message : "";
+    // (database errors are plain objects, not Error instances)
+    const msg = String((err as { message?: unknown })?.message ?? "");
     // Messages written for people come from our database rules
     if (
-      /reason is required|not allowed|cannot be changed|already recorded/i.test(
+      /reason is required|not allowed|cannot be changed|already recorded|choose a driver from this carrier/i.test(
         msg,
       )
     )
@@ -511,6 +512,8 @@ export async function adminCreateDamageAction(input: unknown): Promise<{
       attributedTo: d.attributedTo,
       attributedDriverId: d.attributedDriverId ?? null,
       carrierId: d.carrierId ?? null,
+      carrierDriverId:
+        d.attributedTo === "carrier" ? (d.carrierDriverId ?? null) : null,
     }),
   );
   if (error) return { error };

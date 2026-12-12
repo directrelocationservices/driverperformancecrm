@@ -24,6 +24,7 @@ import {
   Headset,
   Package,
   PackageCheck,
+  PackageX,
   Pencil,
   Plus,
   Star,
@@ -38,6 +39,10 @@ import {
   getJobDetail,
   getUsers,
   getRepForJobNumber,
+  getWrappingIssues,
+  getWrappingReports,
+  getCarrierDrivers,
+  getWrappingCorrections,
 } from "@/lib/data";
 import { ClaimStatusPill } from "@/components/carriers/claim-status-pill";
 import { ACTION_LABELS, diffLines } from "@/lib/audit";
@@ -60,6 +65,11 @@ import { JobDocuments } from "@/components/admin/job-documents";
 import { OffloadCard } from "@/components/shared/offload-card";
 import { OffloadAdmin } from "@/components/admin/offload-admin";
 import { ReviewAttribution } from "@/components/admin/review-attribution";
+import { WrappingCard } from "@/components/wrapping/wrapping-card";
+import { WrappingAdmin } from "@/components/wrapping/wrapping-admin";
+import { CarrierDriverPicker } from "@/components/carriers/carrier-driver-picker";
+import { WrappingCorrectionCard } from "@/components/carriers/wrapping-correction-card";
+import { WrappingCorrectionAdmin } from "@/components/carriers/wrapping-correction-admin";
 import {
   DAMAGE_ATTRIBUTION_LABELS,
   DAMAGE_SOURCE_LABELS,
@@ -203,12 +213,26 @@ export default async function AdminJobDetail({
   const job = await getJobDetail(id, { includeDeleted: showDeleted });
   if (!job) notFound();
 
-  const [users, audit, carriers, claims, suggestedRepId] = await Promise.all([
+  const [
+    users,
+    audit,
+    carriers,
+    claims,
+    suggestedRepId,
+    wrapping,
+    wrappingIssues,
+    carrierDrivers,
+    corrections,
+  ] = await Promise.all([
     getUsers(),
     getAuditLog({ jobId: id }),
     getCarriers(),
     getCarrierClaims({ jobId: id }),
     getRepForJobNumber(job.jobNumber),
+    getWrappingReports({ jobId: id, includeDeleted: showDeleted }),
+    getWrappingIssues(),
+    getCarrierDrivers({ includeInactive: true }),
+    getWrappingCorrections({ jobId: id, includeDeleted: showDeleted }),
   ]);
   const repOptions = users
     .filter(
@@ -221,7 +245,18 @@ export default async function AdminJobDetail({
     .filter((c) => c.active || c.id === job.carrierId)
     .map((c) => ({ id: c.id, name: c.companyName }));
   const jobCarrier = carriers.find((c) => c.id === job.carrierId);
-  const names = Object.fromEntries(users.map((u) => [u.id, u.name]));
+  // Staff and carrier drivers (so the record history shows names)
+  const names: Record<string, string> = Object.fromEntries([
+    ...users.map((u) => [u.id, u.name]),
+    ...carrierDrivers.map((d) => [d.id, d.name]),
+  ]);
+  const rosterOf = (carrierId?: string | null) =>
+    carrierId ? carrierDrivers.filter((d) => d.carrierId === carrierId) : [];
+  const partnerCarrierId =
+    job.deliveredBy === "partner" ? (job.carrierId ?? null) : null;
+  const jobCarrierDriverName = job.carrierDriverId
+    ? names[job.carrierDriverId]
+    : undefined;
   const crew = job.crewIds
     .map((c) => names[c])
     .filter(Boolean)
@@ -231,6 +266,24 @@ export default async function AdminJobDetail({
   const activePreDamage = job.preDamages.filter((p) => !p.deletedAt).length;
   const documents = job.documents ?? [];
   const jobHistory = historyFor(job.id);
+  const damageLabels = Object.fromEntries(
+    job.damages.map((d) => [
+      d.id,
+      d.damageDate ? `${d.item} · ${formatDate(d.damageDate)}` : d.item,
+    ]),
+  );
+  const damageOptions = job.damages
+    .filter((d) => !d.deletedAt)
+    .map((d) => ({ id: d.id, label: damageLabels[d.id] }));
+  const wrappingDrivers = users
+    .filter(
+      (u) =>
+        u.role === "driver" &&
+        (u.active || wrapping.some((w) => w.attributedDriverId === u.id)),
+    )
+    .map((u) => ({ id: u.id, name: u.name }));
+  // History shows the damage name instead of its id
+  const wrappingNames = { ...names, ...damageLabels };
   const addedBy = jobHistory.find((h) => h.action === "create");
 
   return (
@@ -326,7 +379,8 @@ export default async function AdminJobDetail({
             </Link>
 
             {activePreDamage > 0 ||
-            (job.offloads ?? []).some((o) => !o.deletedAt) ? (
+            (job.offloads ?? []).some((o) => !o.deletedAt) ||
+            wrapping.some((w) => !w.deletedAt) ? (
               <a
                 href={`/admin/jobs/${job.id}/pdf`}
                 target="_blank"
@@ -345,6 +399,24 @@ export default async function AdminJobDetail({
       </div>
 
       <JobStatusForm job={job} carriers={carrierOptions} />
+
+      {partnerCarrierId && (
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 sm:px-5">
+          <CarrierDriverPicker
+            kind="job"
+            id={job.id}
+            value={job.carrierDriverId}
+            drivers={rosterOf(partnerCarrierId)}
+            label={`${carriers.find((c) => c.id === partnerCarrierId)?.companyName ?? "Carrier"} driver on this job`}
+          />
+          <Link
+            href={`/admin/carriers/${partnerCarrierId}?tab=drivers`}
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Carrier&apos;s drivers
+          </Link>
+        </div>
+      )}
 
       {jobHistory.length > 0 && (
         <div className="-mt-2">
@@ -643,6 +715,21 @@ export default async function AdminJobDetail({
                   </p>
                 </div>
               )}
+              {d.attributedTo === "carrier" && !d.deletedAt && (
+                <div className="mt-3">
+                  <CarrierDriverPicker
+                    kind="damage"
+                    id={d.id}
+                    value={d.carrierDriverId}
+                    drivers={rosterOf(d.carrierId)}
+                    fallbackName={
+                      d.carrierId === partnerCarrierId
+                        ? jobCarrierDriverName
+                        : undefined
+                    }
+                  />
+                </div>
+              )}
               {d.photos.length > 0 && (
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {d.photos.map((src, i) => (
@@ -710,6 +797,68 @@ export default async function AdminJobDetail({
           ))}
         </div>
       </Section>
+
+      {/* Improper wrapping (and carrier drivers who fixed it) */}
+      <div id="wrapping" className="scroll-mt-24">
+        <Section
+          title="Improper wrapping"
+          icon={PackageX}
+          count={wrapping.length + corrections.length}
+          action={
+            <div className="flex flex-wrap justify-end gap-2">
+              {partnerCarrierId && (
+                <Link
+                  href={`/admin/carriers/${partnerCarrierId}/wrapping/new?job=${job.id}`}
+                  className="flex h-9 items-center gap-1.5 rounded-lg border bg-white px-3 text-sm font-semibold transition hover:border-foreground/30"
+                >
+                  <Plus className="h-4 w-4" /> Carrier corrected it
+                </Link>
+              )}
+              <Link
+                href={`/admin/wrapping/new?job=${job.id}`}
+                className="flex h-9 items-center gap-1.5 rounded-lg border bg-white px-3 text-sm font-semibold transition hover:border-foreground/30"
+              >
+                <Plus className="h-4 w-4" /> Add report
+              </Link>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            {corrections.map((c) => (
+              <WrappingCorrectionCard
+                key={c.id}
+                item={c}
+                driverName={names[c.carrierDriverId] ?? "Carrier driver"}
+                names={names}
+              >
+                <WrappingCorrectionAdmin id={c.id} deleted={!!c.deletedAt} />
+                <HistoryList entries={historyFor(c.id)} names={names} />
+              </WrappingCorrectionCard>
+            ))}
+            {wrapping.map((w) => (
+              <WrappingCard
+                key={w.id}
+                report={w}
+                issues={wrappingIssues}
+                names={names}
+                damageLabel={w.damageId ? damageLabels[w.damageId] : undefined}
+                correctedBy={
+                  w.correctionDriverId
+                    ? (names[w.correctionDriverId] ?? "a carrier driver")
+                    : undefined
+                }
+              >
+                <WrappingAdmin
+                  report={w}
+                  drivers={wrappingDrivers}
+                  damages={damageOptions}
+                />
+                <HistoryList entries={historyFor(w.id)} names={wrappingNames} />
+              </WrappingCard>
+            ))}
+          </div>
+        </Section>
+      </div>
 
       {/* Reviews */}
       <Section
@@ -801,6 +950,17 @@ export default async function AdminJobDetail({
                   deleted={!!r.deletedAt}
                 />
               </div>
+              {partnerCarrierId && !r.deletedAt && (
+                <div className="basis-full">
+                  <CarrierDriverPicker
+                    kind="review"
+                    id={r.id}
+                    value={r.carrierDriverId}
+                    drivers={rosterOf(partnerCarrierId)}
+                    fallbackName={jobCarrierDriverName}
+                  />
+                </div>
+              )}
               {historyFor(r.id).length > 0 && (
                 <div className="basis-full">
                   <HistoryList entries={historyFor(r.id)} names={names} />

@@ -33,6 +33,8 @@ export interface Job {
   createdAt: string;
   /** Carrier that delivered a "Partner" job */
   carrierId?: string | null;
+  /** The carrier's driver on this job (from the carrier's roster) */
+  carrierDriverId?: string | null;
   customerName?: string | null;
   /** YYYY-MM-DD */
   deliveryDate?: string | null;
@@ -119,6 +121,8 @@ export interface DamageIncident {
   attributedTo?: DamageAttribution | null;
   attributedDriverId?: string | null;
   carrierId?: string | null;
+  /** Carrier driver (blank = the job's carrier driver) */
+  carrierDriverId?: string | null;
 }
 
 export type DamageAttribution = "pickup" | "delivery" | "carrier";
@@ -153,6 +157,8 @@ export interface Review {
   reviewDate?: string | null;
   addedByAdmin?: boolean;
   createdBy?: string | null;
+  /** Carrier driver (blank = the job's carrier driver) */
+  carrierDriverId?: string | null;
 }
 
 /** 4–5 stars = positive, 1–2 stars = negative (3 = neutral) */
@@ -327,7 +333,13 @@ export interface MonthlyPoint {
 
 export type RecordKind = "pre_damage" | "damage" | "review" | "upsell";
 export type EntityType =
-  RecordKind | "job" | "carrier_claim" | "document" | "offload";
+  | RecordKind
+  | "job"
+  | "carrier_claim"
+  | "document"
+  | "offload"
+  | "wrapping"
+  | "wrapping_correction";
 export type AuditAction =
   "create" | "update" | "delete" | "restore" | "verify" | "unverify";
 
@@ -792,10 +804,23 @@ export interface ScoringSettings {
   overdueWash: number;
   /** Points for each pre-trip "No" on a scored item (0 or less). Default -2. */
   preTripNo?: number;
+  /** Points for each improper wrapping report (0 or less). Default -3. */
+  wrapping?: number;
+  /* ---- Carrier drivers (partner carriers' drivers) ---- */
+  /** Each damage or claim (0 or less). Default -10. */
+  carrierDamage?: number;
+  /** Each 1–2 star review (0 or less). Default -5. */
+  carrierNegativeReview?: number;
+  /** Each 4–5 star review (0 or more). Default 2. */
+  carrierPositiveReview?: number;
+  /** Each late delivery (0 or less). Default -2. */
+  carrierLate?: number;
+  /** Each wrapping correction made (0 or more). Default 3. */
+  wrappingCorrected?: number;
 }
 
 export interface ScoreLine {
-  key: RoadsideResult | "overdue_wash" | "pre_trip_no";
+  key: RoadsideResult | "overdue_wash" | "pre_trip_no" | "wrapping";
   label: string;
   count: number;
   points: number;
@@ -806,6 +831,72 @@ export interface DriverScore {
   base: number;
   score: number;
   lines: ScoreLine[];
+}
+
+/* ---------- Improper wrapping ---------- */
+export type WrappingFoundAt =
+  "delivery" | "warehouse" | "carrier_handoff" | "customer";
+
+export const WRAPPING_FOUND_AT_LABELS: Record<WrappingFoundAt, string> = {
+  delivery: "At delivery",
+  warehouse: "At the warehouse",
+  carrier_handoff: "At a partner carrier handoff",
+  customer: "Reported by the customer",
+};
+
+/** One wrapping problem, as set in Admin → Settings */
+export interface WrappingIssue {
+  key: string;
+  label: string;
+}
+
+/** Always offered after the Settings list; needs a note */
+export const OTHER_WRAPPING_ISSUE: WrappingIssue = {
+  key: "other",
+  label: "Other",
+};
+
+export const DEFAULT_WRAPPING_ISSUES: WrappingIssue[] = [
+  { key: "tape_on_furniture", label: "Tape put directly on furniture" },
+  { key: "legs_not_covered", label: "Legs not covered" },
+  { key: "no_blankets", label: "No blankets" },
+  { key: "no_shrink_wrap", label: "No shrink wrap" },
+  { key: "loose_torn_wrap", label: "Loose or torn wrap" },
+  { key: "corners_not_padded", label: "Corners or edges not padded" },
+];
+
+export interface WrappingReport {
+  id: string;
+  jobId: string;
+  jobNumber?: string;
+  items: string;
+  /** Issue keys (see Settings); "other" = see otherNote */
+  issues: string[];
+  otherNote?: string;
+  photos: string[];
+  /** YYYY-MM-DD */
+  foundOn: string;
+  foundAt: WrappingFoundAt;
+  /** The lead driver it counts against */
+  attributedDriverId: string;
+  damageId: string | null;
+  reportedBy: string | null;
+  createdAt: string;
+  deletedAt?: string;
+  /** Created from a carrier's "Wrapping corrected" entry (admins only) */
+  correctionId?: string | null;
+  correctionDriverId?: string | null;
+}
+
+/** A job found by its number (for reporting on any job) */
+export interface JobLookup {
+  id: string;
+  jobNumber: string;
+  date: string;
+  origin: string;
+  destination: string;
+  leadDriverId: string;
+  leadDriverName: string;
 }
 
 /* ---------- Roadside inspection readiness ---------- */
@@ -999,6 +1090,8 @@ export interface CarrierClaim {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Carrier driver (blank = the job's carrier driver) */
+  carrierDriverId?: string | null;
 }
 
 export interface CarrierClaimDetail extends CarrierClaim {
@@ -1030,6 +1123,59 @@ export interface CarrierScore {
   openClaims: number;
   /** Damages customer service attributed to this carrier */
   damageReports: number;
+  /** Wrapping our crew got wrong that the carrier's drivers fixed */
+  wrappingCorrections: number;
+}
+
+/* ---------- Carrier drivers ---------- */
+/** A partner carrier's driver (no login; admins keep the roster) */
+export interface CarrierDriver {
+  id: string;
+  carrierId: string;
+  name: string;
+  phone: string | null;
+  unitNumber: string | null;
+  active: boolean;
+  notes: string | null;
+}
+
+/** Drivers tab: one row per carrier driver (or the "unassigned" row) */
+export interface CarrierDriverStats {
+  /** null = records with the carrier known but no driver */
+  driverId: string | null;
+  name: string;
+  unitNumber: string | null;
+  active: boolean;
+  jobs: number;
+  damages: number;
+  damageCost: number;
+  negativeReviews: number;
+  positiveReviews: number;
+  /** On-time deliveries (0-1); null = no delivery status recorded */
+  onTimeRate: number | null;
+  lateDeliveries: number;
+  wrappingCorrections: number;
+  /** Same base as DRS drivers + the carrier driver points in Settings */
+  score: number;
+}
+
+/** A carrier driver fixed wrapping our crew got wrong (a credit) */
+export interface WrappingCorrection {
+  id: string;
+  carrierId: string;
+  carrierDriverId: string;
+  jobId: string;
+  jobNumber?: string;
+  items: string;
+  description: string;
+  photos: string[];
+  /** YYYY-MM-DD */
+  correctedOn: string;
+  /** The improper wrapping report against our crew, created with it */
+  wrappingReportId: string;
+  createdBy: string | null;
+  createdAt: string;
+  deletedAt?: string;
 }
 
 /* ---------- Lead costs for a date range ---------- */

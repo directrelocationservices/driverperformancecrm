@@ -183,6 +183,7 @@ const toClaim = (r: ClaimWithJob): CarrierClaim => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   deletedAt: r.deleted_at,
+  carrierDriverId: r.carrier_driver_id,
 });
 
 /** Claims the signed-in user may see (admins: all; carriers: their own) */
@@ -366,7 +367,7 @@ export async function getPartnerJobsFor(carrierId: string) {
   const sb = await createClient();
   const { data, error } = await sb
     .from("jobs")
-    .select("id, job_number, date, carrier_id, driver_id")
+    .select("id, job_number, date, carrier_id, driver_id, carrier_driver_id")
     .eq("delivered_by", "partner")
     .or(`carrier_id.eq.${carrierId},carrier_id.is.null`)
     .order("date", { ascending: false })
@@ -378,6 +379,7 @@ export async function getPartnerJobsFor(carrierId: string) {
     date: j.date,
     carrierId: j.carrier_id,
     driverId: j.driver_id,
+    carrierDriverId: j.carrier_driver_id,
   }));
 }
 
@@ -407,14 +409,25 @@ export async function getCarrierScores(
   if (opts.range?.from) dq = dq.gte("jobs.date", opts.range.from);
   if (opts.range?.to) dq = dq.lte("jobs.date", opts.range.to);
 
-  const [carriers, jobsRes, claims, dmgRes] = await Promise.all([
+  // Wrapping our crew got wrong that the carrier's drivers fixed
+  let wq = sb
+    .from("wrapping_corrections")
+    .select("carrier_id, jobs!inner(date)")
+    .is("deleted_at", null);
+  if (opts.carrierId) wq = wq.eq("carrier_id", opts.carrierId);
+  if (opts.range?.from) wq = wq.gte("jobs.date", opts.range.from);
+  if (opts.range?.to) wq = wq.lte("jobs.date", opts.range.to);
+
+  const [carriers, jobsRes, claims, dmgRes, wcRes] = await Promise.all([
     getCarriers(),
     jq.limit(10000),
     getCarrierClaims({ carrierId: opts.carrierId }),
     dq.limit(10000),
+    wq.limit(10000),
   ]);
   if (jobsRes.error) throw jobsRes.error;
   if (dmgRes.error) throw dmgRes.error;
+  if (wcRes.error) throw wcRes.error;
   const inRange = (d: string) =>
     (!opts.range?.from || d >= opts.range.from) &&
     (!opts.range?.to || d <= opts.range.to);
@@ -452,6 +465,9 @@ export async function getCarrierScores(
           (x) => x.status === "open" || x.status === "submitted",
         ).length,
         damageReports: damages.length,
+        wrappingCorrections: (wcRes.data ?? []).filter(
+          (w) => w.carrier_id === c.id,
+        ).length,
       };
     });
 }

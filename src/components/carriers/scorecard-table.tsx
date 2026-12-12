@@ -24,6 +24,7 @@ export function ScorecardTable({ rows }: { rows: CarrierScore[] }) {
     ["Charged back", (r) => formatCurrency(r.chargedBack)],
     ["Net cost", (r) => formatCurrency(r.netCost), true],
     ["Open", (r) => String(r.openClaims)],
+    ["Wrapping corrected", (r) => String(r.wrappingCorrections ?? 0)],
   ];
 
   return (
@@ -40,7 +41,7 @@ export function ScorecardTable({ rows }: { rows: CarrierScore[] }) {
             )}
           >
             <p className="truncate font-semibold">{r.companyName}</p>
-            <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+            <div className="mt-3 grid grid-cols-5 gap-2 text-center">
               {cols.map(([label, f]) => (
                 <div key={label} className="rounded-lg bg-muted/50 px-1 py-2">
                   <p className="text-[10px] font-medium text-muted-foreground">

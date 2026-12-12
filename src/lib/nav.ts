@@ -27,6 +27,8 @@ import {
   Building2,
   ShieldCheck,
   FileText,
+  PackageX,
+  FileDown,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -56,6 +58,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/drivers", label: "Drivers", icon: Truck },
       { href: "/admin/leaderboard", label: "Leaderboard", icon: Trophy },
       { href: "/admin/offloads", label: "Offloads", icon: PackageCheck },
+      { href: "/admin/wrapping", label: "Wrapping", icon: PackageX },
     ],
   },
   {
@@ -85,6 +88,7 @@ export const ADMIN_NAV: NavGroup[] = [
     title: "System",
     items: [
       { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/reports", label: "Reports", icon: FileDown },
       { href: "/admin/audit-log", label: "Audit Log", icon: ScrollText },
       { href: "/admin/settings", label: "Settings", icon: Settings },
     ],
@@ -105,6 +109,7 @@ export const DRIVER_NAV_GROUPS: NavGroup[] = [
       { href: "/driver", label: "Home", icon: Home },
       { href: "/driver/jobs/new", label: "New Job", icon: PlusCircle },
       { href: "/driver/jobs", label: "Job History", icon: History },
+      { href: "/driver/wrapping", label: "Report wrapping", icon: PackageX },
       { href: "/driver/outbox", label: "Sync queue", icon: RefreshCw },
     ],
   },
@@ -147,5 +152,9 @@ export const CARRIER_NAV_GROUPS: NavGroup[] = [
   {
     title: "Claims",
     items: [{ href: "/carrier", label: "Damage claims", icon: ListChecks }],
+  },
+  {
+    title: "Drivers",
+    items: [{ href: "/carrier/drivers", label: "Drivers", icon: Users }],
   },
 ];

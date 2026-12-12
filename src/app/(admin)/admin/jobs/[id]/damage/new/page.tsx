@@ -5,7 +5,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireRole } from "@/lib/auth/session";
-import { getAdmins, getCarriers, getDrivers, getJob } from "@/lib/data";
+import {
+  getAdmins,
+  getCarrierDrivers,
+  getCarriers,
+  getDrivers,
+  getJob,
+} from "@/lib/data";
 import { PageHeader } from "@/components/shared/page-header";
 import { AdminDamageForm } from "@/components/admin/admin-damage-form";
 
@@ -18,10 +24,11 @@ export default async function AdminJobDamagePage({
   const { id } = await params;
   const job = /^[0-9a-f-]{36}$/i.test(id) ? await getJob(id) : null;
   if (!job) notFound();
-  const [drivers, admins, carriers] = await Promise.all([
+  const [drivers, admins, carriers, carrierDrivers] = await Promise.all([
     getDrivers(true),
     getAdmins(),
     getCarriers(),
+    getCarrierDrivers(),
   ]);
   const name = new Map(drivers.map((d) => [d.id, d.name]));
   const crewIds = Array.from(new Set([job.driverId, ...job.crewIds]));
@@ -56,6 +63,7 @@ export default async function AdminJobDamagePage({
         cancelHref={`/admin/jobs/${job.id}`}
         admins={admins.map((a) => ({ id: a.id, name: a.name }))}
         currentAdminId={me.id}
+        carrierDrivers={carrierDrivers}
         carriers={carriers
           .filter((c) => c.active || c.id === job.carrierId)
           .map((c) => ({ id: c.id, name: c.companyName }))}

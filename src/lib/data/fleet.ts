@@ -3,6 +3,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { FLEET_BUCKET } from "@/lib/evidence/paths";
+import { countWrappingReports } from "@/lib/data/wrapping";
 import {
   ROADSIDE_RESULT_LABELS,
   type CheckItemKey,
@@ -42,6 +43,12 @@ const DEFAULT_SCORING: ScoringSettings = {
   washIntervalDays: 14,
   overdueWash: -5,
   preTripNo: -2,
+  wrapping: -3,
+  carrierDamage: -10,
+  carrierNegativeReview: -5,
+  carrierPositiveReview: 2,
+  carrierLate: -2,
+  wrappingCorrected: 3,
 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -643,7 +650,7 @@ async function countPreTripNo(driverId: string, range?: DateRange) {
 
 /**
  * Score = base + roadside inspection points + overdue wash points
- * + pre-trip "No" answers on scored items.
+ * + pre-trip "No" answers on scored items + improper wrapping reports.
  * Reporting a mechanical problem (brakes, lights, tires, leaks) never changes it.
  */
 export async function getDriverScore(
@@ -651,11 +658,12 @@ export async function getDriverScore(
   range?: DateRange,
 ): Promise<DriverScore> {
   await flagOverdueWashes();
-  const [s, list, overdue, preTripNo] = await Promise.all([
+  const [s, list, overdue, preTripNo, wrapping] = await Promise.all([
     getScoring(),
     getRoadside({ driverId, range }),
     getOverdueEvents({ driverId, range }),
     countPreTripNo(driverId, range),
+    countWrappingReports(driverId, range),
   ]);
   const keys: RoadsideResult[] = ["clean", "violations", "out_of_service"];
   const lines: DriverScore["lines"] = keys.map((key) => {
@@ -682,6 +690,13 @@ export async function getDriverScore(
     count: preTripNo,
     points: s.preTripNo ?? -2,
     total: preTripNo * (s.preTripNo ?? -2),
+  });
+  lines.push({
+    key: "wrapping",
+    label: "Improper wrapping",
+    count: wrapping,
+    points: s.wrapping ?? -3,
+    total: wrapping * (s.wrapping ?? -3),
   });
   return {
     base: s.baseScore,

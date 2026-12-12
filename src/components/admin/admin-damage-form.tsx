@@ -30,6 +30,7 @@ import { OfflineUploadError, prepareEvidence } from "@/lib/evidence/upload";
 import {
   DAMAGE_ATTRIBUTION_LABELS,
   DAMAGE_SOURCE_LABELS,
+  type CarrierDriver,
   type DamageAttribution,
 } from "@/types";
 
@@ -60,6 +61,7 @@ export function AdminDamageForm({
   admins,
   currentAdminId,
   carriers,
+  carrierDrivers = [],
 }: {
   jobs: DamageJobOption[];
   fixedJobId?: string;
@@ -68,6 +70,8 @@ export function AdminDamageForm({
   admins: Option[];
   currentAdminId: string;
   carriers: Option[];
+  /** Every carrier's roster (filtered to the chosen carrier) */
+  carrierDrivers?: CarrierDriver[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -92,6 +96,10 @@ export function AdminDamageForm({
   const [attributedTo, setAttributedTo] = useState<DamageAttribution | "">("");
   const [driverId, setDriverId] = useState("");
   const [carrierId, setCarrierId] = useState("");
+  const [carrierDriverId, setCarrierDriverId] = useState("");
+  const roster = carrierDrivers.filter(
+    (d) => d.carrierId === carrierId && d.active,
+  );
 
   const byNumber = useMemo(
     () => new Map(jobs.map((j) => [j.jobNumber.trim().toLowerCase(), j])),
@@ -131,6 +139,10 @@ export function AdminDamageForm({
       attributedDriverId:
         attributedTo && attributedTo !== "carrier" ? driverId : undefined,
       carrierId: attributedTo === "carrier" ? carrierId : undefined,
+      carrierDriverId:
+        attributedTo === "carrier" && carrierDriverId
+          ? carrierDriverId
+          : undefined,
     };
 
     const check = adminDamageSchema.safeParse(payload);
@@ -363,6 +375,7 @@ export function AdminDamageForm({
               value={carrierId}
               onChange={(e) => {
                 setCarrierId(e.target.value);
+                setCarrierDriverId("");
                 clear("carrierId");
               }}
               aria-invalid={!!errors.carrierId}
@@ -371,6 +384,33 @@ export function AdminDamageForm({
               {carriers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+        )}
+        {attributedTo === "carrier" && carrierId && (
+          <Field
+            label="Carrier driver"
+            htmlFor="carrierDriverId"
+            optional
+            hint={
+              roster.length
+                ? "Leave blank if you don't know. Blank uses the driver set on the job."
+                : "No drivers on this carrier's roster yet."
+            }
+            error={errors.carrierDriverId}
+          >
+            <NativeSelect
+              id="carrierDriverId"
+              value={carrierDriverId}
+              onChange={(e) => setCarrierDriverId(e.target.value)}
+            >
+              <option value="">Not known / same as job</option>
+              {roster.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                  {d.unitNumber ? ` · ${d.unitNumber}` : ""}
                 </option>
               ))}
             </NativeSelect>

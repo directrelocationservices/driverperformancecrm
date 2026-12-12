@@ -1,7 +1,17 @@
+// File: src/app/(admin)/admin/jobs/[id]/pdf/route.tsx
+// (REPLACE the whole file)
+
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getSession } from "@/lib/auth/session";
-import { getAuditLog, getJobDetail, getSettings, getUsers } from "@/lib/data";
+import {
+  getAuditLog,
+  getJobDetail,
+  getSettings,
+  getUsers,
+  getWrappingIssues,
+  getWrappingReports,
+} from "@/lib/data";
 import { formatDateTimeET } from "@/lib/format";
 import { ClaimsReport } from "@/lib/pdf/claims-report";
 
@@ -19,10 +29,12 @@ export async function GET(
   const job = await getJobDetail(id);
   if (!job) return new NextResponse("Job not found", { status: 404 });
 
-  const [users, audit, settings] = await Promise.all([
+  const [users, audit, settings, wrapping, wrappingIssues] = await Promise.all([
     getUsers(),
     getAuditLog({ jobId: id }),
     getSettings(),
+    getWrappingReports({ jobId: id }),
+    getWrappingIssues(),
   ]);
   const names = Object.fromEntries(
     users.map((u: { id: string; name: string }) => [u.id, u.name]),
@@ -41,6 +53,8 @@ export async function GET(
       names={names}
       generatedAt={formatDateTimeET(new Date().toISOString())}
       company={settings.company}
+      wrapping={wrapping}
+      wrappingIssues={wrappingIssues}
     />,
   );
 

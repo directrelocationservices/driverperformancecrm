@@ -9,6 +9,7 @@ import {
   getAdmins,
   getAllJobSummaries,
   getCarriers,
+  getCarrierDrivers,
   getDrivers,
   getUserById,
 } from "@/lib/data";
@@ -24,11 +25,12 @@ export default async function AdminDriverDamagePage({
   const { id } = await params;
   const driver = await getUserById(id);
   if (!driver || driver.role !== "driver") notFound();
-  const [jobs, drivers, admins, carriers] = await Promise.all([
+  const [jobs, drivers, admins, carriers, carrierDrivers] = await Promise.all([
     getAllJobSummaries({ driverId: id }),
     getDrivers(true),
     getAdmins(),
     getCarriers(),
+    getCarrierDrivers(),
   ]);
   const name = new Map(drivers.map((d) => [d.id, d.name]));
 
@@ -59,6 +61,7 @@ export default async function AdminDriverDamagePage({
         cancelHref={`/admin/drivers/${id}`}
         admins={admins.map((a) => ({ id: a.id, name: a.name }))}
         currentAdminId={me.id}
+        carrierDrivers={carrierDrivers}
         carriers={carriers
           .filter((c) => c.active)
           .map((c) => ({ id: c.id, name: c.companyName }))}

@@ -191,6 +191,7 @@ const csDamageFields = {
   }),
   attributedDriverId: z.string().optional(),
   carrierId: z.string().optional(),
+  carrierDriverId: z.string().uuid().optional(),
 };
 
 function checkAttribution(
