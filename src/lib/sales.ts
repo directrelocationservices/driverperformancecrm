@@ -43,6 +43,6 @@ export function resolveStatus(v?: string): LeadStatus | undefined {
 export const SALES_VIEW_OPTIONS = [{ value: "lead", label: "By lead date" }];
 export const SALES_VIEW_NOTE = {
   granot:
-    "Like Granot's Salesmen Performance: Total In = leads that came in, Booked = those leads now booked, Revenue = jobs booked in the period.",
+    "Total In = leads that came in. Booked, Revenue and CPA = jobs booked in the period (by booking date). Closing ratio = share of the period's leads now booked. Company totals = sales reps only.",
   lead: "By lead date: leads that came in, and their bookings and revenue (for lead source and CPA analysis).",
 } as const;

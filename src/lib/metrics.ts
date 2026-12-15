@@ -2,6 +2,7 @@
 // (REPLACE the whole file)
 
 import type { DriverMetrics, RepMetrics } from "@/types";
+import { UNASSIGNED_REP_ID, UNMATCHED_REP_ID } from "@/types";
 
 const pct = (a: number, b: number) => (b === 0 ? 0 : a / b);
 
@@ -31,17 +32,31 @@ export function driverTotals(rows: DriverMetrics[]) {
   };
 }
 
+/**
+ * Company totals: only the sales reps in the Sales Reps section.
+ * Admins' own leads, "Unassigned" and "Unmatched" are left out.
+ */
 export function repTotals(rows: RepMetrics[]) {
-  const leads = rows.reduce((s, r) => s + r.leads, 0);
-  const booked = rows.reduce((s, r) => s + r.booked, 0);
-  const totalLeadCost = rows.reduce((s, r) => s + r.totalLeadCost, 0);
-  const revenue = rows.reduce((s, r) => s + r.revenue, 0);
+  const reps = rows.filter(
+    (r) =>
+      r.kind !== "admin" &&
+      r.repId !== UNASSIGNED_REP_ID &&
+      r.repId !== UNMATCHED_REP_ID,
+  );
+  const leads = reps.reduce((s, r) => s + r.leads, 0);
+  const booked = reps.reduce((s, r) => s + r.booked, 0);
+  const bookedFromLeads = reps.reduce(
+    (s, r) => s + (r.bookedFromLeads ?? r.booked),
+    0,
+  );
+  const totalLeadCost = reps.reduce((s, r) => s + r.totalLeadCost, 0);
+  const revenue = reps.reduce((s, r) => s + r.revenue, 0);
   return {
     leads,
     booked,
     totalLeadCost,
     revenue,
-    closingRatio: pct(booked, leads),
+    closingRatio: pct(bookedFromLeads, leads),
     cpa: pct(totalLeadCost, booked),
   };
 }

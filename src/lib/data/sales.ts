@@ -220,22 +220,23 @@ export const toSalesView = (v?: string | null): SalesView =>
   v === "lead" ? "lead" : "granot";
 
 /**
- * Totals for a set of leads. With `bookedInRange` (Granot view), revenue is
- * the value of jobs booked in the period, whenever their lead came in.
+ * Totals for a set of leads. With `bookedInRange` (Granot view), Booked,
+ * Revenue and CPA all use the same jobs: those booked in the period (by
+ * booking date), whenever their lead came in. Closing ratio stays on the
+ * period's leads (how many of the leads that came in are now booked).
  */
 function summarizeLeads(leads: Lead[], bookedInRange?: Lead[]) {
-  const booked = leads.filter((l) => l.status === "booked");
+  const bookedFromLeads = leads.filter((l) => l.status === "booked").length;
+  const jobs = bookedInRange ?? leads.filter((l) => l.status === "booked");
   const totalLeadCost = leads.reduce((s, l) => s + l.leadCost, 0);
   return {
     leads: leads.length,
-    booked: booked.length,
-    closingRatio: pct(booked.length, leads.length),
+    booked: jobs.length,
+    bookedFromLeads,
+    closingRatio: pct(bookedFromLeads, leads.length),
     totalLeadCost,
-    cpa: pct(totalLeadCost, booked.length),
-    revenue: (bookedInRange ?? booked).reduce(
-      (s, l) => s + (l.jobValue ?? 0),
-      0,
-    ),
+    cpa: pct(totalLeadCost, jobs.length),
+    revenue: jobs.reduce((s, l) => s + (l.jobValue ?? 0), 0),
   };
 }
 
@@ -841,19 +842,19 @@ export async function getSalesLeaderboard(
 
   return (reps ?? []).map((r) => {
     const mine = inRange.filter((l) => l.rep_id === r.id);
-    const booked = mine.filter((l) => l.status === "booked").length;
+    // Same counting as the dashboard: booked / revenue / CPA = jobs booked in the period
+    const jobs = bookedInRange.filter((l) => l.rep_id === r.id);
+    const bookedFromLeads = mine.filter((l) => l.status === "booked").length;
     const totalLeadCost = mine.reduce((s, l) => s + Number(l.lead_cost), 0);
     return {
       repId: r.id,
       repName: r.name,
       leads: mine.length,
-      booked,
-      closingRatio: pct(booked, mine.length),
-      revenue: bookedInRange
-        .filter((l) => l.rep_id === r.id)
-        .reduce((s, l) => s + Number(l.job_value ?? 0), 0),
+      booked: jobs.length,
+      closingRatio: pct(bookedFromLeads, mine.length),
+      revenue: jobs.reduce((s, l) => s + Number(l.job_value ?? 0), 0),
       totalLeadCost,
-      cpa: pct(totalLeadCost, booked),
+      cpa: pct(totalLeadCost, jobs.length),
     };
   });
 }

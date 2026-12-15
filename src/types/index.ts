@@ -274,7 +274,10 @@ export interface RepMetrics {
   /** "admin": an admin's own Granot leads (in totals, not in the rep comparison) */
   kind?: "admin";
   leads: number;
+  /** Granot view: jobs booked in the period (the jobs in revenue and CPA) */
   booked: number;
+  /** Of the period's leads, how many are now booked (for closing ratio) */
+  bookedFromLeads?: number;
   closingRatio: number;
   totalLeadCost: number;
   cpa: number;

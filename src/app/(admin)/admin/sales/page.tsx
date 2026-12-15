@@ -158,8 +158,8 @@ export default async function AdminSalesPage({
               <ShieldCheck className="h-5 w-5 text-primary" /> Admin leads
             </h2>
             <p className="mb-3 text-sm text-muted-foreground">
-              Leads worked by admins in Granot. They count in the company and
-              lead source totals, but not in the rep comparison.
+              Leads worked by admins in Granot. They count in the lead source
+              breakdown, but not in the company totals or the rep comparison.
             </p>
             <div className="divide-y rounded-xl border bg-card">
               {adminRows.map((r) => (
