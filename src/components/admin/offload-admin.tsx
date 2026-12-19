@@ -1,5 +1,5 @@
 // File: src/components/admin/offload-admin.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 "use client";
 
@@ -28,6 +28,7 @@ import {
   setOffloadDeletedAction,
 } from "@/app/(admin)/admin/offload-actions";
 import { uploadJobDocument } from "@/lib/evidence/job-documents-upload";
+import { toLocalInput } from "@/components/admin/office-offload-form";
 import {
   OFFLOAD_DESTINATION_LABELS,
   type Offload,
@@ -61,6 +62,9 @@ export function OffloadAdmin({
     carrierId: o.carrierId ?? "",
     note: o.note ?? "",
     reason: "",
+    // Office offloads only: the offload time and the typed location
+    offloadedAt: toLocalInput(new Date(o.capturedAtDevice)),
+    address: o.address ?? "",
   };
   const [v, setV] = useState(initial);
   const set =
@@ -101,7 +105,19 @@ export function OffloadAdmin({
   const saveCorrection = () =>
     startTransition(async () => {
       setFormError(undefined);
-      const res = await correctOffloadAction({ id: o.id, ...v });
+      const { offloadedAt, address, ...rest } = v;
+      const res = await correctOffloadAction({
+        id: o.id,
+        ...rest,
+        ...(o.enteredByOffice
+          ? {
+              offloadedAt: offloadedAt
+                ? new Date(offloadedAt).toISOString()
+                : undefined,
+              address,
+            }
+          : {}),
+      });
       if (res.fieldErrors) setErrors(res.fieldErrors);
       else if (res.error) setFormError(res.error);
       else done("Offload corrected. The original is kept in the history.");
@@ -197,8 +213,9 @@ export function OffloadAdmin({
               <div>
                 <p className="font-semibold">Correct this offload</p>
                 <p className="text-sm text-muted-foreground">
-                  Photos, GPS and times can&apos;t be changed. The original
-                  values are kept in the history.
+                  {o.enteredByOffice
+                    ? "Photos can't be changed. The original values are kept in the history."
+                    : "Photos, GPS and times can't be changed. The original values are kept in the history."}
                 </p>
               </div>
               <Field label="Offloaded at" error={errors.destination}>
@@ -253,6 +270,29 @@ export function OffloadAdmin({
                     ))}
                   </NativeSelect>
                 </Field>
+              )}
+              {o.enteredByOffice && (
+                <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+                  <Field label="Location (address)" error={errors.address}>
+                    <Input
+                      value={v.address}
+                      onChange={set("address")}
+                      className="h-11 bg-white"
+                    />
+                  </Field>
+                  <Field
+                    label="Date and time of the offload"
+                    error={errors.offloadedAt}
+                  >
+                    <Input
+                      type="datetime-local"
+                      value={v.offloadedAt}
+                      max={toLocalInput(new Date())}
+                      onChange={set("offloadedAt")}
+                      className="h-11 bg-white"
+                    />
+                  </Field>
+                </div>
               )}
               <Field
                 label="Note"

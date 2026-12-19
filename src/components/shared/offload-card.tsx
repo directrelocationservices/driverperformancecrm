@@ -1,8 +1,10 @@
 // File: src/components/shared/offload-card.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 import {
   AlertCircle,
+  Building,
+  CalendarClock,
   CheckCircle2,
   Clock,
   CloudOff,
@@ -55,6 +57,11 @@ export function OffloadCard({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {o.deletedAt && <Pill tone="danger">Deleted</Pill>}
+          {o.enteredByOffice && (
+            <Pill tone="primary">
+              <Building className="h-3 w-3" /> Entered by office
+            </Pill>
+          )}
           {o.locked && (
             <Pill tone="dark">
               <Lock className="h-3 w-3" /> Locked
@@ -143,16 +150,35 @@ export function OffloadCard({
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Record
         </p>
-        {byName && (
-          <p className="flex items-center gap-1.5">
-            <UserIcon className="h-3.5 w-3.5 text-muted-foreground" /> Submitted
-            by {byName}
-          </p>
+        {o.enteredByOffice ? (
+          <>
+            <p className="flex items-center gap-1.5">
+              <Building className="h-3.5 w-3.5 text-muted-foreground" /> Entered
+              by office{byName ? ` · ${byName}` : ""}
+            </p>
+            <p className="flex items-center gap-1.5">
+              <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />{" "}
+              Offloaded: {formatDateTimeET(o.capturedAtDevice)}
+            </p>
+            <p className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> Entered:{" "}
+              {formatDateTimeET(o.receivedAtServer)}
+            </p>
+          </>
+        ) : (
+          <>
+            {byName && (
+              <p className="flex items-center gap-1.5">
+                <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />{" "}
+                Submitted by {byName}
+              </p>
+            )}
+            <p className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> Server
+              time: {formatDateTimeET(o.receivedAtServer)}
+            </p>
+          </>
         )}
-        <p className="flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-green-600" /> Server time:{" "}
-          {formatDateTimeET(o.receivedAtServer)}
-        </p>
         {o.syncedOffline && (
           <p className="flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-muted-foreground" /> Saved on
@@ -178,7 +204,9 @@ export function OffloadCard({
             <ExternalLink className="h-3 w-3" />
           </a>
         ) : (
-          <p className="text-muted-foreground">GPS not captured</p>
+          !o.enteredByOffice && (
+            <p className="text-muted-foreground">GPS not captured</p>
+          )
         )}
       </div>
 

@@ -243,6 +243,8 @@ export interface Offload {
   locked: boolean;
   createdBy?: string;
   deletedAt?: string;
+  /** Entered by an admin (no GPS: typed location; capturedAtDevice = offload time they entered) */
+  enteredByOffice?: boolean;
 }
 
 export interface DriverMetrics {

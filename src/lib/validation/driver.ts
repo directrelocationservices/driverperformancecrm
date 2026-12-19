@@ -427,6 +427,47 @@ export const offloadServerSchema = z
   })
   .superRefine(checkWhere);
 
+/** When the goods were offloaded (office entry): a real time, not in the future */
+const offloadedAt = z
+  .string()
+  .min(1, "Choose the date and time")
+  .refine((v) => !Number.isNaN(Date.parse(v)), "Choose the date and time")
+  .refine(
+    (v) => Date.parse(v) <= Date.now() + 10 * 60 * 1000,
+    "The offload time can't be in the future",
+  );
+
+/** Admin enters an offload for the driver (office): typed location, no GPS */
+export const officeOffloadSchema = z
+  .object({
+    jobId: offloadFields.jobId,
+    destination: offloadFields.destination,
+    storageFacility: offloadFields.storageFacility,
+    storageAddress: offloadFields.storageAddress,
+    storageUnit: offloadFields.storageUnit,
+    carrierId: offloadFields.carrierId,
+    note: offloadFields.note,
+    address: z
+      .string()
+      .trim()
+      .min(3, "Enter where the goods were offloaded")
+      .max(300),
+    offloadedAt,
+    photos: z
+      .array(storagePath)
+      .min(MIN_OFFLOAD_PHOTOS, `Add at least ${MIN_OFFLOAD_PHOTOS} photos`)
+      .max(MAX_OFFLOAD_PHOTOS, `Maximum ${MAX_OFFLOAD_PHOTOS} photos`),
+    forms: z
+      .array(
+        z.object({
+          formId: z.string().min(1),
+          pages: z.array(storagePath).max(MAX_FORM_PAGES),
+        }),
+      )
+      .max(30),
+  })
+  .superRefine(checkWhere);
+
 /** Admin correction of an offload (evidence can't change) */
 export const offloadCorrectionSchema = z
   .object({
@@ -437,6 +478,9 @@ export const offloadCorrectionSchema = z
     storageUnit: offloadFields.storageUnit,
     carrierId: offloadFields.carrierId,
     note: offloadFields.note,
+    // Office offloads only (ignored for driver offloads)
+    offloadedAt: offloadedAt.optional(),
+    address: z.string().trim().max(300).optional(),
     reason: z
       .string()
       .trim()

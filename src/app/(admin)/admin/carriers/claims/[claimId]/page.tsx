@@ -1,5 +1,5 @@
 // File: src/app/(admin)/admin/carriers/claims/[claimId]/page.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,8 @@ import {
   getAuditLog,
   getCarrier,
   getCarrierClaimDetail,
+  getCarrierDrivers,
+  getJob,
   getUsers,
 } from "@/lib/data";
 import { ACTION_LABELS, diffLines } from "@/lib/audit";
@@ -18,6 +20,7 @@ import { ClaimStatusPill } from "@/components/carriers/claim-status-pill";
 import { ClaimView } from "@/components/carriers/claim-view";
 import { ClaimEdit, ClaimDeleteButton } from "@/components/carriers/claim-edit";
 import { ClaimNotes } from "@/components/carriers/claim-notes";
+import { CarrierDriverPicker } from "@/components/carriers/carrier-driver-picker";
 
 export default async function AdminClaimPage({
   params,
@@ -27,12 +30,19 @@ export default async function AdminClaimPage({
   await requireRole("admin");
   const claim = await getCarrierClaimDetail((await params).claimId);
   if (!claim) notFound();
-  const [carrier, users, audit] = await Promise.all([
+  const [carrier, users, audit, roster, job] = await Promise.all([
     getCarrier(claim.carrierId),
     getUsers(),
     getAuditLog({ entityId: claim.id }),
+    getCarrierDrivers({ carrierId: claim.carrierId, includeInactive: true }),
+    getJob(claim.jobId),
   ]);
-  const names = Object.fromEntries(users.map((u) => [u.id, u.name]));
+  const names: Record<string, string> = Object.fromEntries([
+    ...users.map((u) => [u.id, u.name]),
+    ...roster.map((d) => [d.id, d.name]),
+  ]);
+  const jobDriverId =
+    job?.carrierId === claim.carrierId ? job.carrierDriverId : null;
   const history = audit;
 
   return (
@@ -76,6 +86,17 @@ export default async function AdminClaimPage({
       </div>
 
       <ClaimView claim={claim} />
+      {!claim.deletedAt && (
+        <div className="rounded-2xl border bg-card px-4 py-3 sm:px-5">
+          <CarrierDriverPicker
+            kind="claim"
+            id={claim.id}
+            value={claim.carrierDriverId}
+            drivers={roster}
+            fallbackName={jobDriverId ? names[jobDriverId] : undefined}
+          />
+        </div>
+      )}
       {!claim.deletedAt && <ClaimEdit claim={claim} />}
       <ClaimNotes
         claimId={claim.id}
@@ -110,8 +131,13 @@ export default async function AdminClaimPage({
                         <span className="font-medium text-foreground">
                           {d.field}:
                         </span>{" "}
-                        <span className="line-through">{d.from}</span> →{" "}
-                        <span className="text-foreground">{d.to}</span>
+                        <span className="line-through">
+                          {names[d.from] ?? d.from}
+                        </span>{" "}
+                        →{" "}
+                        <span className="text-foreground">
+                          {names[d.to] ?? d.to}
+                        </span>
                       </li>
                     ))}
                   </ul>

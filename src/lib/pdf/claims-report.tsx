@@ -431,7 +431,9 @@ export function ClaimsReport({
                   {OFFLOAD_DESTINATION_LABELS[o.destination]}
                 </Text>
                 <Text style={s.entryHeadMeta}>
-                  Record ID {o.id} · Captured on site · Locked
+                  Record ID {o.id} ·{" "}
+                  {o.enteredByOffice ? "Entered by office" : "Captured on site"}{" "}
+                  · Locked
                 </Text>
               </View>
               <View style={s.body}>
@@ -474,27 +476,50 @@ export function ClaimsReport({
                   </View>
                   <View style={s.col}>
                     <Text style={s.label}>Record details</Text>
-                    <Text style={s.metaLine}>
-                      Submitted by: {names[o.createdBy ?? ""] ?? "driver"}
-                    </Text>
-                    <Text style={s.metaLine}>
-                      Received by server: {formatDateTimeET(o.receivedAtServer)}
-                    </Text>
-                    <Text style={s.metaLine}>
-                      Saved offline:{" "}
-                      {o.syncedOffline
-                        ? `Yes, on ${formatDateTimeET(o.capturedAtDevice)} (uploaded when signal returned)`
-                        : "No"}
-                    </Text>
-                    <Text style={s.metaLine}>
-                      GPS:{" "}
-                      {o.lat !== null && o.lng !== null
-                        ? `${o.lat.toFixed(5)}, ${o.lng.toFixed(5)}${o.accuracy != null ? ` (±${o.accuracy}m)` : ""}`
-                        : "Not available"}
-                    </Text>
-                    <Text style={s.metaLine}>
-                      Address: {o.address || "Not available"}
-                    </Text>
+                    {o.enteredByOffice ? (
+                      <>
+                        <Text style={s.metaLine}>
+                          Entered by office:{" "}
+                          {names[o.createdBy ?? ""] ?? "admin"}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Offloaded: {formatDateTimeET(o.capturedAtDevice)}{" "}
+                          (entered by the office)
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Entered on: {formatDateTimeET(o.receivedAtServer)}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Location: {o.address || "Not available"} (typed by the
+                          office, no GPS)
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={s.metaLine}>
+                          Submitted by: {names[o.createdBy ?? ""] ?? "driver"}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Received by server:{" "}
+                          {formatDateTimeET(o.receivedAtServer)}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Saved offline:{" "}
+                          {o.syncedOffline
+                            ? `Yes, on ${formatDateTimeET(o.capturedAtDevice)} (uploaded when signal returned)`
+                            : "No"}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          GPS:{" "}
+                          {o.lat !== null && o.lng !== null
+                            ? `${o.lat.toFixed(5)}, ${o.lng.toFixed(5)}${o.accuracy != null ? ` (±${o.accuracy}m)` : ""}`
+                            : "Not available"}
+                        </Text>
+                        <Text style={s.metaLine}>
+                          Address: {o.address || "Not available"}
+                        </Text>
+                      </>
+                    )}
                   </View>
                 </View>
 

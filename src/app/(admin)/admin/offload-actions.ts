@@ -1,5 +1,5 @@
 // File: src/app/(admin)/admin/offload-actions.ts
-// (NEW file)
+// (REPLACE the whole file)
 
 "use server";
 
@@ -7,13 +7,17 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/session";
 import {
   correctOffload,
+  createOffload,
   getCarrierChoices,
+  getJob,
+  getOffloadForms,
   getOffloadFormsRaw,
   saveOffloadForms,
   setOffloadDeleted,
   updateOffloadAlertEmails,
 } from "@/lib/data";
 import {
+  officeOffloadSchema,
   offloadCorrectionSchema,
   offloadFormsSettingsSchema,
   offloadPagesSchema,
@@ -29,7 +33,8 @@ const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 
 function friendly(err: unknown): Result {
   console.error(err);
-  const msg = err instanceof Error ? err.message : "";
+  // (database errors are plain objects, not Error instances)
+  const msg = String((err as { message?: unknown })?.message ?? "");
   if (/reason is required|not allowed|cannot be changed/i.test(msg))
     return { error: msg };
   return { error: "Couldn't save. Please try again." };
@@ -41,7 +46,75 @@ function refresh(jobId: string) {
   revalidatePath("/driver", "layout");
 }
 
-/** Correct where it was offloaded (photos, GPS and times can't change) */
+/**
+ * Office enters an offload for a job (job added by the office, or the driver
+ * didn't do it in the app): typed location, the offload time, no GPS.
+ * Tagged "Entered by office" with the admin's name; kept in the history.
+ */
+export async function createOfficeOffloadAction(
+  input: unknown,
+): Promise<Result & { jobId?: string }> {
+  await requireRole("admin");
+  const parsed = officeOffloadSchema.safeParse(input);
+  if (!parsed.success) return { fieldErrors: toFieldErrors(parsed.error) };
+  const d = parsed.data;
+  if (!isUuid(d.jobId)) return { error: "Job not found." };
+  const job = await getJob(d.jobId);
+  if (!job) return { error: "Job not found." };
+
+  const pagePaths = d.forms.flatMap((f) => f.pages);
+  if (
+    ![...d.photos, ...pagePaths].every((p) =>
+      isEvidencePathFor(p, job.id, "offload"),
+    )
+  )
+    return {
+      error: "Photos or paperwork didn't upload correctly. Please try again.",
+    };
+
+  // Same paperwork slots as the driver app (from Settings). The office can
+  // save with forms missing and add them later with "Add paperwork".
+  const forms = (await getOffloadForms()).map((f) => ({
+    formId: f.id,
+    name: f.name,
+    required: f.required,
+    pages: d.forms.find((x) => x.formId === f.id)?.pages ?? [],
+  }));
+
+  if (d.destination === "carrier") {
+    const ok = (await getCarrierChoices(true)).some(
+      (c) => c.id === d.carrierId,
+    );
+    if (!ok) return { fieldErrors: { carrierId: "Choose the carrier" } };
+  }
+
+  try {
+    await createOffload({
+      jobId: job.id,
+      destination: d.destination as OffloadDestination,
+      storageFacility: d.storageFacility,
+      storageAddress: d.storageAddress,
+      storageUnit: d.storageUnit,
+      carrierId: d.carrierId,
+      note: d.note,
+      photoPaths: d.photos,
+      forms,
+      lat: null,
+      lng: null,
+      accuracy: null,
+      capturedAtDevice: new Date(d.offloadedAt).toISOString(),
+      syncedOffline: false,
+      enteredByOffice: true,
+      address: d.address,
+    });
+  } catch (err) {
+    return friendly(err);
+  }
+  refresh(job.id);
+  return { jobId: job.id };
+}
+
+/** Correct where it was offloaded (photos and GPS can't change; office offloads: time and location too) */
 export async function correctOffloadAction(
   input: OffloadCorrectionInput,
 ): Promise<Result> {
@@ -60,7 +133,14 @@ export async function correctOffloadAction(
   try {
     const rec = await correctOffload(
       id,
-      { ...d, destination: d.destination as OffloadDestination },
+      {
+        ...d,
+        destination: d.destination as OffloadDestination,
+        offloadedAt: d.offloadedAt
+          ? new Date(d.offloadedAt).toISOString()
+          : undefined,
+        address: d.address || undefined,
+      },
       reason,
     );
     if (!rec) return { error: "Record not found." };

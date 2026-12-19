@@ -103,7 +103,7 @@ export async function getCarrierChoices(
    ========================================================= */
 type Row = Tables<"offloads">;
 const COLS =
-  "id, job_id, destination, storage_facility, storage_address, storage_unit, carrier_id, note, photo_paths, forms, lat, lng, accuracy, address, captured_at_device, received_at_server, synced_offline, locked, created_by, deleted_at";
+  "id, job_id, destination, storage_facility, storage_address, storage_unit, carrier_id, note, photo_paths, forms, lat, lng, accuracy, address, captured_at_device, received_at_server, synced_offline, locked, created_by, deleted_at, entered_by_office";
 
 const readForms = (v: Json): OffloadFormPages[] =>
   Array.isArray(v) ? (v as unknown as OffloadFormPages[]) : [];
@@ -167,6 +167,7 @@ async function toOffloads(rows: Row[]): Promise<Offload[]> {
     locked: r.locked,
     createdBy: r.created_by ?? undefined,
     deletedAt: r.deleted_at ?? undefined,
+    enteredByOffice: r.entered_by_office,
   }));
 }
 
@@ -239,6 +240,9 @@ export async function createOffload(input: {
   accuracy: number | null;
   capturedAtDevice: string;
   syncedOffline: boolean;
+  /** Admin entry: typed location, the offload time they entered, no GPS */
+  enteredByOffice?: boolean;
+  address?: string;
 }): Promise<{ id: string; receivedAtServer: string }> {
   const sb = await createClient();
   const storage = input.destination === "storage";
@@ -260,6 +264,8 @@ export async function createOffload(input: {
       accuracy: input.accuracy,
       captured_at_device: input.capturedAtDevice,
       synced_offline: input.syncedOffline,
+      entered_by_office: !!input.enteredByOffice,
+      address: input.enteredByOffice ? input.address || null : null,
     })
     .select("id, received_at_server")
     .single();
@@ -287,6 +293,9 @@ export async function correctOffload(
     carrierId?: string;
     note?: string;
     forms?: OffloadFormPages[];
+    /** Office offloads only: the offload time (ISO) and the typed location */
+    offloadedAt?: string;
+    address?: string;
   },
   reason: string,
 ): Promise<{ jobId: string } | null> {
@@ -304,6 +313,9 @@ export async function correctOffload(
     p_note: patch.note ?? "",
     p_forms: (patch.forms ?? null) as unknown as Json,
     p_reason: reason,
+    // null = keep (ignored for driver offloads)
+    p_offloaded_at: (patch.offloadedAt ?? null) as unknown as string,
+    p_address: (patch.address ?? null) as unknown as string,
   });
   if (error) {
     if (/not found/i.test(error.message)) return null;

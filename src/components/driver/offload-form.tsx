@@ -1,5 +1,5 @@
 // File: src/components/driver/offload-form.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 "use client";
 
@@ -47,7 +47,7 @@ import { OFFLOAD_DESTINATION_LABELS, type OffloadDestination } from "@/types";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-const WHERE: { value: OffloadDestination; icon: React.ElementType }[] = [
+export const WHERE: { value: OffloadDestination; icon: React.ElementType }[] = [
   { value: "customer", icon: Home },
   { value: "warehouse", icon: Warehouse },
   { value: "storage", icon: Building2 },
@@ -55,7 +55,7 @@ const WHERE: { value: OffloadDestination; icon: React.ElementType }[] = [
   { value: "other", icon: MoreHorizontal },
 ];
 
-type FormDef = { id: string; name: string; required: boolean };
+export type FormDef = { id: string; name: string; required: boolean };
 
 const readAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -66,7 +66,7 @@ const readAsDataUrl = (file: File) =>
   });
 
 /** One paperwork form: pages by camera, photo or PDF */
-function FormSlot({
+export function FormSlot({
   form,
   pages,
   onChange,

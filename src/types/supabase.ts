@@ -1178,6 +1178,7 @@ export type Database = {
           created_by: string | null;
           deleted_at: string | null;
           destination: string;
+          entered_by_office: boolean;
           forms: NonNullable<Json>;
           id: string;
           job_id: string;
@@ -1201,6 +1202,7 @@ export type Database = {
           created_by?: string | null;
           deleted_at?: string | null;
           destination: string;
+          entered_by_office?: boolean;
           forms?: NonNullable<Json>;
           id?: string;
           job_id: string;
@@ -1223,6 +1225,7 @@ export type Database = {
           created_by?: string | null;
           deleted_at?: string | null;
           destination?: string;
+          entered_by_office?: boolean;
           forms?: NonNullable<Json>;
           id?: string;
           job_id?: string;
@@ -2205,11 +2208,13 @@ export type Database = {
       };
       admin_correct_offload: {
         Args: {
+          p_address: string;
           p_carrier_id: string;
           p_destination: string;
           p_forms: Json;
           p_id: string;
           p_note: string;
+          p_offloaded_at: string;
           p_reason: string;
           p_storage_address: string;
           p_storage_facility: string;

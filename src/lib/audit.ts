@@ -7,6 +7,7 @@ import {
   type EntityType,
   type WrappingFoundAt,
 } from "@/types";
+import { formatDateTimeET } from "@/lib/format";
 
 export const ENTITY_LABELS: Record<EntityType, string> = {
   job: "Job",
@@ -91,6 +92,8 @@ const FIELD_LABELS: Record<string, string> = {
   damage_id: "Linked damage",
   carrier_driver_id: "Carrier driver",
   corrected_on: "Date corrected",
+  captured_at_device: "Offload time",
+  address: "Location",
 };
 
 /** Internal columns that aren't useful in the history */
@@ -117,7 +120,11 @@ const HIDDEN = new Set([
   "address",
   "added_by_admin",
   "wrapping_report_id",
+  "entered_by_office",
 ]);
+
+/** Shown on changes to an office-entered offload (the admin typed them) */
+const OFFICE_OFFLOAD_KEYS = new Set(["captured_at_device", "address"]);
 
 /** File paths aren't readable; show "3 photos" / "Yes" instead */
 const isFileKey = (k: string) =>
@@ -194,7 +201,10 @@ export function diffLines(
     new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]),
   ).filter(
     (k) =>
-      (!HIDDEN.has(k) || k === "verified" || k === "deleted_at") &&
+      (!HIDDEN.has(k) ||
+        k === "verified" ||
+        k === "deleted_at" ||
+        (OFFICE_OFFLOAD_KEYS.has(k) && before?.entered_by_office === true)) &&
       !isFileKey(k),
   );
   // "Deleted" reads better as Yes / No than as a timestamp
@@ -205,7 +215,9 @@ export function diffLines(
         : "No"
       : k === "forms"
         ? formsSummary(v)
-        : (wrappingValue(k, v) ?? formatAuditValue(v));
+        : k === "captured_at_device" && typeof v === "string"
+          ? formatDateTimeET(v)
+          : (wrappingValue(k, v) ?? formatAuditValue(v));
   return keys.map((k) => ({
     field: humanize(k),
     from: val(k, before?.[k]),

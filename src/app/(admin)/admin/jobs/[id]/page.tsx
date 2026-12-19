@@ -609,30 +609,40 @@ export default async function AdminJobDetail({
       </Section>
 
       {/* Offloads: where the goods were offloaded */}
-      <Section
-        title="Offload"
-        icon={PackageCheck}
-        count={(job.offloads ?? []).length}
-      >
-        <div className="space-y-4">
-          {(job.offloads ?? []).map((o) => (
-            <OffloadCard
-              key={o.id}
-              offload={o}
-              byName={names[o.createdBy ?? ""]}
+      <div id="offload" className="scroll-mt-24">
+        <Section
+          title="Offload"
+          icon={PackageCheck}
+          count={(job.offloads ?? []).length}
+          action={
+            <Link
+              href={`/admin/jobs/${job.id}/offload/new`}
+              className="flex h-9 items-center gap-1.5 rounded-lg border bg-white px-3 text-sm font-semibold transition hover:border-foreground/30"
             >
-              <OffloadAdmin
+              <Plus className="h-4 w-4" /> Add offload
+            </Link>
+          }
+        >
+          <div className="space-y-4">
+            {(job.offloads ?? []).map((o) => (
+              <OffloadCard
+                key={o.id}
                 offload={o}
-                carriers={carrierOptions.map((c) => ({
-                  id: c.id,
-                  name: c.name,
-                }))}
-              />
-              <HistoryList entries={historyFor(o.id)} names={names} />
-            </OffloadCard>
-          ))}
-        </div>
-      </Section>
+                byName={names[o.createdBy ?? ""]}
+              >
+                <OffloadAdmin
+                  offload={o}
+                  carriers={carrierOptions.map((c) => ({
+                    id: c.id,
+                    name: c.name,
+                  }))}
+                />
+                <HistoryList entries={historyFor(o.id)} names={names} />
+              </OffloadCard>
+            ))}
+          </div>
+        </Section>
+      </div>
 
       {/* Photos and signed paperwork uploaded after the fact */}
       <Section
