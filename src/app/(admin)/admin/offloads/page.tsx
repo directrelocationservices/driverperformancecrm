@@ -1,5 +1,5 @@
 // File: src/app/(admin)/admin/offloads/page.tsx
-// (NEW file)
+// (REPLACE the whole file)
 
 import Link from "next/link";
 import {
@@ -62,7 +62,7 @@ export default async function OffloadsPage({
           <PackageCheck className="mx-auto h-8 w-8 text-muted-foreground" />
           <p className="mt-3 font-semibold">No offloads yet</p>
           <p className="text-sm text-muted-foreground">
-            They appear here as soon as a driver submits one.
+            They appear here when a driver submits one or the office enters one.
           </p>
         </div>
       ) : (
@@ -95,11 +95,16 @@ export default async function OffloadsPage({
                         <CloudOff className="h-3 w-3" /> Saved offline
                       </Pill>
                     )}
+                    {o.enteredByOffice && (
+                      <Pill tone="dark">Entered by office</Pill>
+                    )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {names[o.driverId] ?? "Driver"} ·{" "}
-                    {formatDateTimeET(o.receivedAtServer)} · {o.photos.length}{" "}
-                    photos
+                    {o.enteredByOffice
+                      ? `Offloaded ${formatDateTimeET(o.capturedAtDevice)}`
+                      : formatDateTimeET(o.receivedAtServer)}{" "}
+                    · {o.photos.length} photos
                   </p>
                   {where && <p className="truncate text-sm">{where}</p>}
                   {o.address && (

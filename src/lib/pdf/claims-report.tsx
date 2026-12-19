@@ -546,7 +546,7 @@ export function ClaimsReport({
                         {ACTION_LABELS[h.action]} by{" "}
                         {names[h.changedBy] ?? "admin"}
                         {h.reason ? ` (reason: ${h.reason})` : ""}:{" "}
-                        {diffLines(h.before, h.after)
+                        {diffLines(h.before, h.after, "offload")
                           .map((d) => `${d.field} "${d.from}" → "${d.to}"`)
                           .join("; ")}
                       </Text>

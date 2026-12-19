@@ -158,7 +158,7 @@ function HistoryList({
             )}
             {a.action !== "create" && (
               <ul className="mt-1 space-y-0.5">
-                {diffLines(a.before, a.after).map((d) => (
+                {diffLines(a.before, a.after, a.entityType).map((d) => (
                   <li key={d.field} className="text-muted-foreground">
                     <span className="font-medium text-foreground">
                       {d.field}:

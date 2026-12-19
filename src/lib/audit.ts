@@ -196,6 +196,8 @@ export function formatAuditValue(v: unknown) {
 export function diffLines(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
+  /** The record's type: an offload's typed location and time are shown (office entries) */
+  entity?: string,
 ) {
   const keys = Array.from(
     new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]),
@@ -204,7 +206,7 @@ export function diffLines(
       (!HIDDEN.has(k) ||
         k === "verified" ||
         k === "deleted_at" ||
-        (OFFICE_OFFLOAD_KEYS.has(k) && before?.entered_by_office === true)) &&
+        (OFFICE_OFFLOAD_KEYS.has(k) && entity === "offload")) &&
       !isFileKey(k),
   );
   // "Deleted" reads better as Yes / No than as a timestamp
